@@ -142,5 +142,17 @@ class Plugin(PluginBase):
     #         self.logger.info(f"Next photo {frame.next_update_text()}")
 
     # ---------------------------------------------------------------- WebUI pages
-    # add_website still has its ePiframe 1.x form (see docs/SETUP.md) and will be
-    # redesigned together with the new WebUI of ePiframe 2.0.
+    # (imports: from flask import Blueprint, render_template, from
+    # epiframe.web.extensions import MenuEntry, Website)
+
+    # def add_website(self, frame) -> list[Website]:
+    #     # new WebUI pages (a Flask blueprint) and their menu entries; the WebUI
+    #     # asks for the login on them. Templates go to templates/<plugin_name>/
+    #     # and extend "base.html" (see docs/TUTORIAL.md step 6)
+    #     page = Blueprint("my_plugin", __name__, template_folder="templates")
+    #     page.add_url_rule(
+    #         "/my_plugin",
+    #         view_func=lambda: render_template("my_plugin/page.html", plugin=self),
+    #     )
+    #     menu = [MenuEntry("My Plugin", "/my_plugin", "my-plugin-menu", "bi bi-star")]
+    #     return [Website(page, menu)]
