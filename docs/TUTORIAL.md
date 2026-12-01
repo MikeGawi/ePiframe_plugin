@@ -77,8 +77,8 @@ there to make tests easier, but [stop the service](https://github.com/MikeGawi/e
 first, so you don't interfere with a working frame (or point the `EPIFRAME_PLUGINS_DIR` environment variable to a
 test plugins folder).
 
-ePiframe [can be installed](https://github.com/MikeGawi/ePiframe/blob/master/INSTALL.md#manual) also on non-Pi
-computers. Run it with the `test` command from the command line, i.e. `epiframe test` - it makes a whole photo
+ePiframe [can be installed](https://github.com/MikeGawi/ePiframe/blob/master/INSTALL.md#install-with-installsh) also on non-Pi
+computers (`install.sh --no-hardware`). Run it with the `test` command from the command line, i.e. `epiframe test` - it makes a whole photo
 change without the display and the log shows what the plugin did. Running the WebUI and other services is possible
 with [other commands](https://github.com/MikeGawi/ePiframe/blob/master/INSTALL.md#command-line).
 
