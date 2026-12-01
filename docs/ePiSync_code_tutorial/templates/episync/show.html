@@ -1,0 +1,30 @@
+{% extends "base.html" %} {# the ePiframe page: menu, status bar, Bootstrap 5.3 #}
+{% block title %}ePiSync{% endblock %} {# the page title #}
+
+{% block content %}
+<div class="container py-4">
+	<h2 class="h5 mb-3"><i class="bi bi-image me-2 text-primary"></i>ePiSync photos</h2>
+	{% if not number %}
+	<p class="text-body-secondary">No photos synced yet.</p>
+	{% endif %}
+	<div class="d-flex flex-wrap gap-3">
+		{% for file in range(number) %} {# file = 0, 1, ..., number - 1 #}
+		<a href="{{ url_for('get_sync_image', file=file) }}" target="_blank"
+			class="d-block border border-4 rounded-3 overflow-hidden"
+			data-bs-toggle="tooltip" data-bs-title="Click to view the photo">
+			<img src="{{ url_for('get_sync_image', file=file, thumb='true') }}" alt="Photo {{ file + 1 }}"
+				width="{{ width }}" height="{{ height }}" loading="lazy" class="d-block"/>
+		</a>
+		{% endfor %}
+	</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+	// Bootstrap tooltips are off until turned on
+	document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(
+		(element) => new bootstrap.Tooltip(element)
+	);
+</script>
+{% endblock %}

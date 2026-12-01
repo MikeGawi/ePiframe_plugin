@@ -350,15 +350,15 @@ References:
 
 ## WebUI, API and service methods
 
-| Method                                           | Returns                                                                     |
-|--------------------------------------------------|-----------------------------------------------------------------------------|
-| `extend_api(self, frame)`                        | a list of `Route(url, method)` - new REST API endpoints under `/api/`       |
-| `add_action(self, frame)`                        | a list of `Action(id, label, function, icon)` - WebUI Tools buttons, also run with `/api/action=<id>` |
-| `add_website(self, web_manager, users, backend)` | a list of Flask blueprints - new WebUI pages (menu entries with `web_manager.add_menu_entries([MenuEntry(name, url, id, icon)])`) |
-| `service_thread(self, frame, stop)`              | nothing - the method runs once as a thread of the ePiframe service          |
+| Method                              | Returns                                                                     |
+|-------------------------------------|-----------------------------------------------------------------------------|
+| `extend_api(self, frame)`           | a list of `Route(url, method)` - new REST API endpoints under `/api/`       |
+| `add_action(self, frame)`           | a list of `Action(id, label, function, icon)` - WebUI Tools buttons, also run with `/api/action=<id>` |
+| `add_website(self, frame)`          | a list of `Website(blueprint, menu)` - new WebUI pages (a Flask blueprint) and their menu entries `MenuEntry(name, url, id, icon)` |
+| `service_thread(self, frame, stop)` | nothing - the method runs once as a thread of the ePiframe service          |
 
 `frame` is the frame (`epiframe.service.frame.Frame`: configuration, photo files, `next_photo()`, `reboot()`…).
-`Route`, `Action` and `MenuEntry` come from `epiframe.web.extensions`.
+`Route`, `Action`, `Website` and `MenuEntry` come from `epiframe.web.extensions`.
 
 API methods are declared with the `@api` decorator of `epiframe.web.api`: it requires the login (or a user's API
 key), reads the parameters into dataclasses (wrong values are answered with HTTP status 400 and
@@ -376,9 +376,51 @@ def add_action(self, frame: Frame) -> list[Action]:
     return [Action("lightoff", "Turn Light Off", self.light_off, "bi bi-lightbulb")]
 ```
 
-A service thread runs once, in the background of the ePiframe service, from its start until it stops. `stop` is a
-`threading.Event` set when the service stops (`systemctl stop`, Ctrl+C): return then - the service doesn't wait long
-for its threads. An exception is logged and ends the thread (it is not started again).
+WebUI pages are [Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/) returned in
+`Website(blueprint, menu)` objects. `menu` lists the menu entries `MenuEntry(name, url, id, icon)`: the menu text,
+the link path (the entry is highlighted on that page and the pages under it), a CSS class of the link and a
+[Bootstrap Icons](https://icons.getbootstrap.com/) class.
+```python
+from flask import Blueprint, render_template
+
+from epiframe.service.frame import Frame
+from epiframe.web.extensions import MenuEntry, Website
+
+
+def add_website(self, frame: Frame) -> list[Website]:
+    page = Blueprint("my_plugin", __name__, template_folder="templates")
+
+    @page.route("/my_plugin")
+    def show() -> str:
+        return render_template("my_plugin/show.html", text=self.config.get("text"))
+
+    menu = [MenuEntry("My plugin", "/my_plugin", "my-plugin-menu", "bi bi-star")]
+    return [Website(page, menu)]
+```
+
+* The pages need the login like ePiframe's own: the WebUI adds the check to every plugin blueprint (when users are
+  set up) - no `@login_required` in the plugin.
+* Routes are full paths: use ones ePiframe doesn't have (e.g. starting with the plugin name). Blueprint names must
+  be unique in the WebUI.
+* Templates (in the plugin's *templates/<plugin_name>/* folder, so their names don't clash with ePiframe's or other
+  plugins' templates) extend `base.html` - the ePiframe page frame with the menu, the status bar, the light and dark
+  theme, Bootstrap 5.3, Bootstrap Icons and htmx - and fill its blocks `title`, `content` and optionally `head`
+  (call `{{ super() }}`) and `scripts`. Pages with jQuery scripts can extend `layout.html` instead (the same frame
+  plus jQuery).
+* Static files of the plugin: `Blueprint(..., static_folder="static", static_url_path="/my_plugin/static")` and
+  `url_for('my_plugin.static', filename='...')` (without `static_url_path` ePiframe's `/static/` hides them).
+* A 1.x `add_website` (other arguments, a list of blueprints returned) is logged as an error and its pages are
+  skipped; the rest of the WebUI works.
+
+The [tutorial](TUTORIAL.md#step-6-adding-website) (step 6) builds a page step by step.
+
+A service thread runs once, in the background of the ePiframe service (also `epiframe service web` / `telegram`), from
+its start until it stops; the `epiframe` commands (`epiframe test`, a photo change...) don't run it. `stop` is a
+`threading.Event` set when the service stops (`systemctl stop`, Ctrl+C, *Restart Service* in the WebUI): return
+then - the service waits 10 seconds at most for all its threads. Use `stop.wait(seconds)` instead of `time.sleep`
+so the thread ends at once. An exception is logged and ends the thread (it is not started again). `frame` gives
+the thread the frame's actions, e.g. `frame.next_photo()` (asks the service for a photo change), `frame.redisplay()`
+(shows the current photo again), `frame.busy` (a photo change is running).
 ```python
 from threading import Event
 
@@ -390,10 +432,9 @@ def service_thread(self, frame: Frame, stop: Event) -> None:
         self.logger.info(f"Next photo {frame.next_update_text()}")
 ```
 
-**_🚧 Being redesigned 🚧_** `add_website` will change together with the new WebUI of ePiframe 2.0. Until then it
-keeps its ePiframe 1.x form (`web_manager` is ePiframe's `epiframe.web.app.WebUI`, `users` its users store,
-`backend` the frame). The [tutorial](TUTORIAL.md) (step 6) shows a
-WebUI page that works with ePiframe 2.0 today.
+ePiframe asks for the routes, buttons, pages and threads when the service (or its WebUI) starts: restart the service
+after a plugin is installed, turned on or off, or its code changed (*Tools - Restart Service* in the WebUI or `sudo
+systemctl restart ePiframe`).
 
 # Creating configuration
 
@@ -532,11 +573,16 @@ The plugin documentation should describe ([contribution](#contribution)):
 >* Include a detailed installation instruction, what needs to be installed and configured
 
 The basic steps are the same for all plugins:
-* Clone/download/extract the plugin to *<ePiframe_path>/plugins/<plugin_folder>* (letters, digits and `_` only)
+* Clone/download/extract the plugin to *<ePiframe_path>/plugins/<plugin_folder>* (letters, digits and `_` only);
+  with the ePiframe DEB package the plugins folder is */var/lib/epiframe/plugins* (owned by the `epiframe` user: use
+  `sudo -u epiframe git clone ...`)
 * If the plugin has a *requirements.txt*: install its Python packages with `sudo ./install.sh --plugins` in the
-  ePiframe folder ([Python packages](#python-packages))
+  ePiframe folder, or `sudo dpkg-reconfigure epiframe` with the DEB package ([Python packages](#python-packages))
 * Configure the plugin in *<plugin_folder>/config.cfg* or in the ePiframe WebUI under *Plugins - <plugin_name>*
 * Check the configuration in the WebUI or with `epiframe check-config`
+* Restart the service (*Tools - Restart Service* in the WebUI or `sudo systemctl restart ePiframe`): its WebUI
+  pages, API methods, Tools buttons and service threads appear after the restart (the photo hooks work from the
+  next photo change)
 
 ## Python packages
 
@@ -593,6 +639,10 @@ Change the order there or in the WebUI under *Plugins - Execution Order*.
 | `self.global_config.getint("rotation")` for vertical frames             | `photo.horizontal`, `photo.rotation`                                             |
 | ePiframe fonts in `static/fonts` (relative to the working folder)      | your font in the plugin (`self.path / "fonts/..."`) or ePiframe's stamp font `epiframe.weather.stamp.TEXT_FONT` |
 | `UsersManager` in the web methods                                       | `epiframe.users.store.Users`                                                     |
+| `add_website(self, web_manager, users, backend)` returning blueprints, `web_manager.add_menu_entries([...])` | `add_website(self, frame)` returning `[Website(blueprint, [MenuEntry(...)])]` |
+| `@login_required` on the plugin pages                                   | not needed (the WebUI asks for the login on plugin pages)                        |
+| page templates: `$(".<menu-id>").addClass("link-light")` to highlight the menu entry | not needed (ePiframe highlights the entry of the page)              |
+| page templates extending `layout.html`                                  | `base.html` (no jQuery, Bootstrap 5.3) or `layout.html` (with jQuery)             |
 
 The [example plugins](#examples) were migrated this way - compare their 1.x and 2.0 versions.
 

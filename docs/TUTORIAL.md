@@ -649,26 +649,31 @@ The results look like this:
 
 ### Step 6: Adding website
 
-**_🚧 Being redesigned 🚧_** WebUI pages of plugins will change with the new WebUI of ePiframe 2.0 (the current one
-is the WebUI of 1.x). The code below works with ePiframe 2.0 today.
-
 *The plugin adds a website to the ePiframe WebUI presenting the synced photos (with the API method from step 5)*
 
 We have almost everything in place: photos synced to local storage, their thumbnails and an API method to show them.
 Now it's time for a new ePiframe page presenting them.
 
-The pages are [Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/) and can use the ePiframe
-page template with jQuery and Bootstrap 5, which makes them functional and good looking.
+The pages are [Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/) and use the ePiframe page
+frame (menu, status bar, light and dark theme) with [Bootstrap 5.3](https://getbootstrap.com/docs/5.3/), so they
+look like a part of ePiframe without much work.
 
-The method to override is `add_website`; it returns a list of blueprints. Menu entries (optional) are added with
-`web_manager.add_menu_entries([MenuEntry(name, url, id, icon)])` (`epiframe.web.extensions.MenuEntry`): `name` is the menu text (e.g. "Show
-graph"), `url` the link path (e.g. "/test"), `id` the element id (to find it with JavaScript and e.g. highlight it
-when active) and `icon` a [Bootstrap Icons](https://icons.getbootstrap.com/) class, e.g. "bi bi-alarm".
+The method to override is `add_website(self, frame)`. It returns a list of `Website(blueprint, menu)` objects
+(`from epiframe.web.extensions import MenuEntry, Website`): `blueprint` holds the pages, `menu` their (optional) menu
+entries `MenuEntry(name, url, id, icon)`:
+* `name` - the menu text, e.g. "Show graph"
+* `url` - the link path, e.g. "/test"; the entry is highlighted on that page (and on the pages under it, e.g.
+  "/test/details")
+* `id` - a CSS class of the menu link, to find it with JavaScript or style it
+* `icon` - a [Bootstrap Icons](https://icons.getbootstrap.com/) class, e.g. "bi bi-alarm"
+
+The pages need the login like ePiframe's own: the WebUI adds the check to every plugin blueprint (when users are set
+up), so there is no `@login_required` in the plugin.
 
 This step needs more files and more than Python.
 
-In the plugin folder let's create the *templates* folder (page templates) and *static* (images, scripts, styles),
-*show.py* next to *_plugin.py* and *show.html* in *templates*:
+In the plugin folder let's create *show.py* next to *_plugin.py* and the page template *show.html* in the
+*templates/episync* folder:
 ```
 ├── _plugin.py
 ├── show.py
@@ -676,173 +681,180 @@ In the plugin folder let's create the *templates* folder (page templates) and *s
 │   └── images
 │       └── watermark.png
 └── templates
-    └── show.html
+    └── episync
+        └── show.html
 ```
+
+Why the extra *episync* folder? Flask looks for a template in ePiframe's templates first and then in the templates
+folders of all blueprints, so a plain *show.html* could be found in another plugin (or hidden by a new ePiframe
+page). A folder named after the plugin keeps the template names apart.
 
 The plugin method is simple:
 ```python
-from epiframe.web.app import WebUI
-from epiframe.web.extensions import MenuEntry
+from epiframe.service.frame import Frame
+from epiframe.web.extensions import MenuEntry, Website
+
+from .show import show_page  # Step 6: the page (show.py next to this file)
 
 
-def add_website(
-    self, web_manager: WebUI, users: object, backend: object
-) -> list[object]:
-    from plugins.ePiSync_code_tutorial.show import Show
-
-    web_manager.add_menu_entries(
-        [MenuEntry("ePiSync", "/episync", "episync-menu", "bi bi-image")]
-    )
-    return [Show(self).get_show_bp()]
+def add_website(self, frame: Frame) -> list[Website]:
+    menu = [MenuEntry("ePiSync", "/episync", "episync-menu", "bi bi-image")]
+    return [Website(show_page(self), menu)]
 ```
 
-* `from plugins.ePiSync_code_tutorial.show import Show` imports the page module of the plugin (inside the method, as
-  *show.py* imports the plugin class too)
+* `from .show import show_page` imports *show.py* of the plugin folder. ePiframe imports plugins as
+  `plugins.<plugin_folder>._plugin`, so the relative import works whatever the folder is called
 * the menu entry *ePiSync* leads to `/episync`, its id is `episync-menu` and the icon is
   [`bi bi-image`](https://icons.getbootstrap.com/icons/image/)
-* `Show(self)` gets the plugin, `get_show_bp()` builds the blueprint; the method returns the list of pages
+* `show_page(self)` builds the blueprint with the plugin; the method returns one website with one menu entry
 
 The page blueprint in *show.py*:
 ```python
+from typing import TYPE_CHECKING
+
 from flask import Blueprint, render_template
-from flask_login import login_required
 
-from plugins.ePiSync_code_tutorial._plugin import Plugin
+if TYPE_CHECKING:  # only for the type hint: _plugin.py imports this file
+    from ._plugin import Plugin
 
 
-class Show:
-    """Builds the page blueprint with access to the plugin (its settings, files)."""
+def show_page(plugin: "Plugin") -> Blueprint:
+    """The page blueprint; its view has the plugin (settings, synced files)."""
+    page = Blueprint("episync", __name__, template_folder="templates")
 
-    def __init__(self, plugin: Plugin):
-        self.plugin = plugin
-
-    def get_show_bp(self) -> Blueprint:
-        show_bp = Blueprint(
-            "show_bp", __name__, template_folder="templates", static_folder="static"
+    @page.route("/episync")  # the URL of the page; the WebUI asks for the login
+    def show() -> str:
+        return render_template(
+            "episync/show.html",
+            number=len(plugin.synced_files()),
+            width=plugin.config.getint("thumb_width"),
+            height=plugin.config.getint("thumb_height"),
         )
 
-        @show_bp.route("/episync")  # the URL of the page
-        @login_required  # only logged-in users; keep it the last decorator
-        def show() -> str:
-            return render_template(
-                "show.html",
-                number=len(self.plugin.synced_files()),
-                width=self.plugin.config.get("thumb_width"),
-                height=self.plugin.config.get("thumb_height"),
-            )
-
-        return show_bp
+    return page
 ```
 
-* the `Show` class builds the blueprint and gives it the plugin
-* `show_bp` is the blueprint, known to Flask as *show_bp*, with our *templates* and *static* folders
-* `@show_bp.route("/episync")` is the page URL: `http://<IP>/episync`
-* `@login_required` makes the page available only to logged-in users; it must be the last decorator, just above the
-  function. Remove it to make the page public
-* `show()` renders the page when the URL is visited: the *show.html* template gets `number` (of synced photos, from
-  the helper of [step 5](#step-5-extending-api)), `width` and `height` (of the thumbnails, from the configuration)
+* `page` is the blueprint, known to Flask as *episync* (blueprint names must be unique in the WebUI - use the
+  plugin name), with our *templates* folder
+* `@page.route("/episync")` is the page URL: `http://<IP>/episync`. The routes are full paths; pick ones that
+  ePiframe doesn't use (`/`, `/logs`, `/stats`, `/settings`, `/tools`, `/plugins`, `/api`, `/api-docs`, `/drive`,
+  `/login`, `/logout`, `/import`, `/export`, `/static` and the paths starting with `/_`)
+* `show()` renders the page when the URL is visited: the template gets `number` (of synced photos, from the helper of
+  [step 5](#step-5-extending-api)), `width` and `height` (of the thumbnails, from the configuration)
+* `show()` is defined inside `show_page`, so it can use `plugin`. The `TYPE_CHECKING` import is only for the type
+  hint: importing the plugin module for real would be a circular import, as *_plugin.py* imports *show.py*
 
-Why so tricky? We want the plugin inside the page code, and building the blueprint in a method of a class that has
-the plugin is a simple way to do that.
+Files of the page (images, scripts, styles) can be served by the blueprint too: `Blueprint("episync", __name__,
+template_folder="templates", static_folder="static", static_url_path="/episync/static")` serves the plugin's *static*
+folder under `/episync/static/` and `url_for('episync.static', filename='images/watermark.png')` gives the URL of a
+file. Without `static_url_path` the folder would be hidden behind ePiframe's own `/static/`.
 
 To summarize:
-* the plugin has a folder structure with templates and resources of the new page
-* `add_website` adds a menu entry and the page blueprint
-* `Show` in *show.py* joins the plugin with the page template, binds the page URL and passes values to the template
+* the plugin has a folder structure with the page template
+* `add_website` returns the page blueprint with its menu entry
+* `show_page` in *show.py* joins the plugin with the page template, binds the page URL and passes values to the
+  template
 
-The last step is the template itself. It needs some basic knowledge of Jinja, HTML, JavaScript, Bootstrap 5 and
-jQuery, but it's simpler than it sounds.
+The last step is the template itself. It needs some basic knowledge of Jinja, HTML and Bootstrap, but it's simpler
+than it sounds.
 
-Our page will be *ePiSync show*. It should look like ePiframe, as we want it to be a part of ePiframe. It shows the
-thumbnails of the synced photos in a table that adapts to the screen (mobile too). A clicked photo opens in full size.
+Our page will be *ePiSync*. It shows the thumbnails of the synced photos in rows that adapt to the screen (mobile
+too). A clicked photo opens in full size.
 
 The Jinja template schema of an ePiframe page:
 ```
-{% extends "layout.html" %} <!-- This will load ePiframe template, jQuery and Bootstrap -->
-{% block title %}<SITE_NAME>{% endblock %}
+{% extends "base.html" %} {# the ePiframe page: menu, status bar, Bootstrap 5.3 #}
+{% block title %}<PAGE_TITLE>{% endblock %}
+
 {% block head %}
-  {{ super() }} <!-- Load static resources -->
+	{{ super() }} {# ePiframe's styles and the title; add own <link>/<style> after it #}
 {% endblock %}
+
 {% block content %}
-   	<!-- Content -->
+<div class="container py-4">
 	...
-	<script>
-	//Scripts
-		$(".<MENU_NAME>").addClass("link-light"); //Light up website link in menu
-   </script>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+	// scripts, run after Bootstrap and htmx are loaded
+</script>
 {% endblock %}
 ```
 
-* `extends "layout.html"` uses the ePiframe page template and loads jQuery, Bootstrap and more
-* `block title` is the page title
-* `block head` is the HTML head for scripts and resources; `super()` loads the ePiframe ones
+* `extends "base.html"` uses the ePiframe page frame: the menu (with the page's entry highlighted), the status bar,
+  the light or dark theme, Bootstrap 5.3 with [Bootstrap Icons](https://icons.getbootstrap.com/) and
+  [htmx](https://htmx.org/)
+* `block title` is the page title (shown as *<PAGE_TITLE> - ePiframe*)
+* `block head` (optional) is the HTML head for styles; `super()` keeps the ePiframe ones
 * `block content` is the page content
-* `<script>` is the place for scripts
-* `$(".<MENU_NAME>").addClass("link-light");` highlights the page link in the ePiframe menu - that's why the menu
-  entry needs an id
+* `block scripts` (optional) is the place for scripts; they run at the end of the page, after Bootstrap
+  (`bootstrap.*`) and htmx are loaded
+* pages with jQuery scripts (e.g. from ePiframe 1.x) can extend `layout.html` instead: the same frame plus jQuery
 
-With that template and the [Bootstrap 5 documentation](https://getbootstrap.com/docs/5.0/getting-started/introduction/)
+With that template and the [Bootstrap 5.3 documentation](https://getbootstrap.com/docs/5.3/getting-started/introduction/)
 we can create our view.
 
-First a container with the photos. A quick look in the documentation, and we find the
-[grid](https://getbootstrap.com/docs/5.0/layout/grid/) with rows and columns adjusting to the screen size.
+First a container with the photos. A quick look in the documentation, and we find
+[flex utilities](https://getbootstrap.com/docs/5.3/utilities/flex/) with wrapping and gaps adjusting the rows to
+the screen size. [Spacing](https://getbootstrap.com/docs/5.3/utilities/spacing/)?
+[Borders](https://getbootstrap.com/docs/5.3/utilities/borders/), even with rounded corners?
+[Tooltips](https://getbootstrap.com/docs/5.3/components/tooltips/)? Predefined
+[colors](https://getbootstrap.com/docs/5.3/customize/color/) that work in the light and the dark theme? Bootstrap has
+it all, well documented and with examples.
 
-Elements too close to each other? Look at [spacing](https://getbootstrap.com/docs/5.0/utilities/spacing/).
-[Borders](https://getbootstrap.com/docs/5.0/utilities/borders/), even with rounded corners?
-[Tooltips](https://getbootstrap.com/docs/5.0/components/tooltips/)? Predefined
-[colors](https://getbootstrap.com/docs/5.0/customize/color/) that suit each other? Bootstrap has it all, well
-documented and with examples.
-
-With that, some time, patience and many trials and errors we get this *show.html*:
+With that, some time, patience and many trials and errors we get this *templates/episync/show.html*:
 ```
-{% extends "layout.html" %} <!-- This will load ePiframe template, jQuery and Bootstrap -->
-{% block title %}ePiSync show{% endblock %}  <!-- Site title -->
-{% block head %}
-  {{ super() }}  <!-- Load all parent scripts -->
-{% endblock %}
+{% extends "base.html" %} {# the ePiframe page: menu, status bar, Bootstrap 5.3 #}
+{% block title %}ePiSync{% endblock %} {# the page title #}
+
 {% block content %}
-   <!-- Content -->
-		<div class="container">
-		  <h3 class="pt-2"> ePiSync Images: </h3>
-		  <div class="row row-cols-auto p-4">
-			{% for file in range(number) %}  <!-- Loop through file indices -->
-			<div class="col-auto p-2">
-				<div class="row px-0 col-auto mx-auto border border-4 rounded-3" >
-					<a href="{{ url_for('get_sync_image') }}?file={{ file }}" target="_blank" data-bs-toggle="tooltip" title="Click to view image" class="px-0" data-bs-placement="top" style="height: {{ height }}px; width: {{ width }}px;">
-						<img src="{{ url_for('get_sync_image') }}?thumb=&file={{ file }}" alt="No Photo!" width="{{ width }}" height="{{ height }}"/>
-					</a>
-				</div>
-			</div>
-			{% endfor %}
-		  </div>
-		</div>
-   <script>
-		//Scripts
-		//Show tooltips
-		$('document').ready(function(){
-			$('[data-bs-toggle=tooltip]').tooltip();
-		});
+<div class="container py-4">
+	<h2 class="h5 mb-3"><i class="bi bi-image me-2 text-primary"></i>ePiSync photos</h2>
+	{% if not number %}
+	<p class="text-body-secondary">No photos synced yet.</p>
+	{% endif %}
+	<div class="d-flex flex-wrap gap-3">
+		{% for file in range(number) %} {# file = 0, 1, ..., number - 1 #}
+		<a href="{{ url_for('get_sync_image', file=file) }}" target="_blank"
+			class="d-block border border-4 rounded-3 overflow-hidden"
+			data-bs-toggle="tooltip" data-bs-title="Click to view the photo">
+			<img src="{{ url_for('get_sync_image', file=file, thumb='true') }}" alt="Photo {{ file + 1 }}"
+				width="{{ width }}" height="{{ height }}" loading="lazy" class="d-block"/>
+		</a>
+		{% endfor %}
+	</div>
+</div>
+{% endblock %}
 
-		$(".episync-menu").addClass("link-light"); //Light up website link in menu
-   </script>
+{% block scripts %}
+<script>
+	// Bootstrap tooltips are off until turned on
+	document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(
+		(element) => new bootstrap.Tooltip(element)
+	);
+</script>
 {% endblock %}
 ```
 
+* `{% if not number %}...{% endif %}` shows a message when there are no photos yet
 * `{% for file in range(number) %}...{% endfor %}` is a Jinja loop: the code inside is generated `number` times
   with `file` from 0
-* each photo is a link (`<a href...`) with an image (`<img...`) in a `div` with a rounded border
+* each photo is a link (`<a href...`) with a rounded border around an image (`<img...`)
 * the link opens the API method of [step 5](#step-5-extending-api) with the photo index; the URL comes from the
-  method name (`url_for('get_sync_image')`), so it works even if the binding changes. `target="_blank"` opens a new
-  browser tab
-* the image is the thumbnail from the same API method with the `thumb` argument
+  method name (`url_for('get_sync_image', file=file)` gives `/api/get_sync_image?file=0`), so it works even if the
+  binding changes. `target="_blank"` opens a new browser tab
+* the image is the thumbnail from the same API method with the `thumb` argument; `loading="lazy"` loads only the
+  thumbnails on the screen
 * `{{ height }}` and `{{ width }}` come from the `show` function of *show.py*
-* `$('document').ready(function(){...` turns on the Bootstrap tooltips (from the
-  [tooltips documentation](https://getbootstrap.com/docs/5.0/components/tooltips/))
-* `$(".episync-menu").addClass("link-light");` highlights the menu entry with id `episync-menu`
+* the script turns on the Bootstrap tooltips (from the
+  [tooltips documentation](https://getbootstrap.com/docs/5.3/components/tooltips/)) - no jQuery needed
+* the page link in the menu is highlighted by ePiframe (the menu entry's `url` is the page URL)
 
 The results look like this:
 <p align="center">
-	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/website.png" width="400">
+	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/website.png" width="500">
 </p>
 
 ### Step 7: Adding configuration

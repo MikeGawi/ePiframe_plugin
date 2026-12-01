@@ -19,7 +19,7 @@ With these methods a plugin can extend ePiframe photo functions:
 * Preprocesses the high quality photo before the conversion for the display, e.g. oil paint effect, photo filters
 * Postprocesses the converted (to the display size and colors) photo before it is shown, e.g. text, frames, stamps
 
-But also not strictly photo related functions (these methods will be redesigned with the new WebUI of ePiframe 2.0):
+But also not strictly photo related functions:
 * Extends API functions, e.g. a REST API returning hardware statistics, an API for a smart home server
 * Adds new WebUI pages, e.g. a server control page, with an optional link in the WebUI menu and ePiframe styling
 * Adds new action buttons in the WebUI Tools section, e.g. controlling devices, triggering system actions

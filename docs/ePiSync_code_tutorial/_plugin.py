@@ -24,8 +24,9 @@ from epiframe.processing.imagemagick import ImageMagick, ImageMagickError
 from epiframe.service.frame import Frame
 from epiframe.sources.local import LocalSource, create_directory
 from epiframe.web.api import ApiError, api, doc
-from epiframe.web.app import WebUI
-from epiframe.web.extensions import MenuEntry, Route
+from epiframe.web.extensions import MenuEntry, Route, Website
+
+from .show import show_page  # Step 6: the page (show.py next to this file)
 
 THUMBS_DIR = "thumbs"  # inside local_path
 THUMB_PREFIX = "thumb_"
@@ -216,14 +217,8 @@ class Plugin(PluginBase):
     def extend_api(self, frame: Frame) -> list[Route]:
         return [Route("/api/get_sync_image", self.get_sync_image)]
 
-    # ------------------------------------- Step 6: website (1.x hook form)
+    # ----------------------------------------------------- Step 6: website
 
-    def add_website(
-        self, web_manager: WebUI, users: object, backend: object
-    ) -> list[object]:
-        from plugins.ePiSync_code_tutorial.show import Show
-
-        web_manager.add_menu_entries(
-            [MenuEntry("ePiSync", "/episync", "episync-menu", "bi bi-image")]
-        )
-        return [Show(self).get_show_bp()]
+    def add_website(self, frame: Frame) -> list[Website]:
+        menu = [MenuEntry("ePiSync", "/episync", "episync-menu", "bi bi-image")]
+        return [Website(show_page(self), menu)]
