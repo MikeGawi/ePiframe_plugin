@@ -12,6 +12,7 @@ with ePiframe 2.0 - see [Migrating a 1.x plugin](#migrating-a-1x-plugin).
       * [Files](#files)
       * [The plugin class](#the-plugin-class)
       * [Plugin methods overview](#plugin-methods-overview)
+      * [When the methods are called](#when-the-methods-are-called)
       * [Errors](#errors)
    * [Plugin methods](#plugin-methods)
       * [Adding photo source](#adding-photo-source)
@@ -166,6 +167,56 @@ WebUI, API and service methods (`extend_api`, `add_action`, `add_website`, `serv
 
 The 1.x method `change_photos_list` doesn't exist anymore: ePiframe 2.0 doesn't load the whole photo list (a
 library can have hundreds of thousands of photos) - sorting, filtering and picking are done in its photo index.
+
+## When the methods are called
+
+ePiframe runs in several processes (see
+[ePiframe architecture](https://github.com/MikeGawi/ePiframe/blob/master/docs/ARCHITECTURE.md)): the service
+(threads for the schedule, the WebUI, the Telegram bot), a short-lived **photo update** process for every photo
+change and a process for every display refresh. Every process loads the plugins itself (the folders with
+`_plugin.py`, in the order of `plugins/order.cfg`) and calls only the methods a plugin overrides, plugin after
+plugin in that order.
+
+A photo change (`epiframe prepare` started by the service, or `epiframe` / `epiframe test` by hand):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as ePiframe service
+    participant U as photo update process
+    participant P as your plugin
+    S->>U: start (every slide interval, or "next photo")
+    U->>P: settings() - with every load of the plugins
+    U->>P: source_photos() - the photos of your source
+    Note over U: the photos of all sources are in the photo index:<br/>filter, pick one
+    U->>P: fetch_photo(photo, directory, name) - only if it is your photo
+    Note over U: auto-orientation of the original, a copy of it
+    U->>P: preprocess_photo(photo) - the copy of the original
+    Note over U: ImageMagick: size, colors, dithering
+    U->>P: postprocess_photo(photo) - the converted photo
+    Note over U: the weather stamp
+    U-->>S: the converted photo is ready
+    Note over S: the service shows it on the display
+```
+
+| Method | Process | When |
+|---|---|---|
+| `settings` | every process that loads the plugins | with every load of the plugins |
+| `source_photos` | photo update | every photo change: its result replaces the photos of your source in the index |
+| `fetch_photo` | photo update | when a photo of your source is picked (without it the photo `id` is the file path) |
+| `preprocess_photo` | photo update | before the conversion, on a copy of the original (also `epiframe test-convert`, `redisplay`) |
+| `postprocess_photo` | photo update | after the conversion, before the weather stamp |
+| `extend_api`, `add_action`, `add_website` | service (WebUI thread) | once, when the WebUI starts |
+| `service_thread` | service | once, from the start of the service until it stops |
+
+* The photo methods run in a new process for every photo change, so a changed `_plugin.py` or plugin
+  configuration is used from the next photo change on.
+* The WebUI and the service read `extend_api`, `add_action`, `add_website` and `service_thread` only when they
+  start: after installing, enabling or changing a plugin with these methods, restart the service (`sudo systemctl
+  restart ePiframe`, or *Restart Service* in the WebUI Tools).
+* A photo change has a time limit (the slide interval, then it is stopped) and the frame shows the busy icon while
+  it runs: keep the photo methods short and do slow work (downloads, syncing) in advance, e.g. in
+  `service_thread`.
 
 ## Errors
 
