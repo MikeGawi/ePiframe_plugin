@@ -1,0 +1,59 @@
+name: Plugin catalog
+
+# Checks catalog/plugins.json and the README table on every pull request and
+# publishes the plugin search page (https://mikegawi.github.io/ePiframe_plugin/)
+# from master. Pages must use "GitHub Actions" as the source (repository
+# settings). Only for this repository: plugins made from the template skip it.
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check the catalog
+    if: ${{ github.repository == 'MikeGawi/ePiframe_plugin' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Catalog and README table
+        run: python catalog/catalog.py --build build/site
+      - name: Tests
+        run: python -m unittest discover -s catalog/tests -v
+      - name: Search page script
+        run: node --check catalog/site/plugins.js
+      - name: Upload the site
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/site
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

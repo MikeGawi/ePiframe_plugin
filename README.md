@@ -37,14 +37,19 @@ Please follow these rules if you want to create your own plugin:
 * Add a short, one sentence, clear description what it does and put this data in the plugin class as well
 * Add what external APIs/sites/modules/projects it uses and if they have limitations or price
 * Include a detailed installation instruction, what needs to be installed and configured
-* Add plugin details in the table below and create a pull request - it will appear on this site
+* Add your plugin to [*catalog/plugins.json*](catalog/plugins.json) (see [the catalog](catalog/README.md) for the
+  entries), run `python3 catalog/catalog.py` to update the table below and create a pull request - it will appear
+  on this site and in the [plugin search](https://mikegawi.github.io/ePiframe_plugin/)
 
 # Plugins list
 
-| Plugin name and URL                                                            | Author                                  | Description                                                  |
-|--------------------------------------------------------------------------------|-----------------------------------------|--------------------------------------------------------------|
-| [cryptocurrency_ePiframe](https://github.com/MikeGawi/cryptocurrency_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Displays cryptocurrency price and percentage change on frame |
-| [cartoon_ePiframe](https://github.com/MikeGawi/cartoon_ePiframe)               | [MikeGawi](https://github.com/MikeGawi) | Photo cartoon-like style preprocessing                       |
-| [decor_ePiframe](https://github.com/MikeGawi/decor_ePiframe)                   | [MikeGawi](https://github.com/MikeGawi) | Display decorative frames and quotes on frame                |
-| [Bible_ePiframe](https://github.com/motoxcrazy/Bible_ePiframe) | [motoxcrazy](https://github.com/motoxcrazy) | Displays a Verse of the Day on frame |
-||||
+Search and filter the plugins by any column on the [plugin search page](https://mikegawi.github.io/ePiframe_plugin/).
+
+<!-- plugins:start -->
+| Plugin | Author | Description | Type | External services | ePiframe |
+|--------|--------|-------------|------|-------------------|----------|
+| [cryptocurrency_ePiframe](https://github.com/MikeGawi/cryptocurrency_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Displays cryptocurrency price and percentage change on frame | Overlay | [CoinGecko API](https://www.coingecko.com/en/api) (free) | 2.0+ |
+| [cartoon_ePiframe](https://github.com/MikeGawi/cartoon_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Photo cartoon-like style preprocessing | Photo effect | None | 2.0+ |
+| [decor_ePiframe](https://github.com/MikeGawi/decor_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Display decorative frames and quotes on frame | Overlay | None | 2.0+ |
+| [Bible_ePiframe](https://github.com/motoxcrazy/Bible_ePiframe) | [motoxcrazy](https://github.com/motoxcrazy) | Displays a Verse of the Day on frame | Overlay | [OurManna API](https://www.ourmanna.com/verses/api/) (free)<br>[bible-api.com](https://bible-api.com/) (free) | 2.0+ |
+<!-- plugins:end -->

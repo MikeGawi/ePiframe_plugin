@@ -1,0 +1,49 @@
+{
+  "plugins": [
+    {
+      "name": "cryptocurrency_ePiframe",
+      "url": "https://github.com/MikeGawi/cryptocurrency_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "Displays cryptocurrency price and percentage change on frame",
+      "types": ["overlay"],
+      "services": [
+        {"name": "CoinGecko API", "url": "https://www.coingecko.com/en/api", "key": false, "paid": false}
+      ],
+      "epiframe": "2.0"
+    },
+    {
+      "name": "cartoon_ePiframe",
+      "url": "https://github.com/MikeGawi/cartoon_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "Photo cartoon-like style preprocessing",
+      "types": ["effect"],
+      "services": [],
+      "epiframe": "2.0"
+    },
+    {
+      "name": "decor_ePiframe",
+      "url": "https://github.com/MikeGawi/decor_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "Display decorative frames and quotes on frame",
+      "types": ["overlay"],
+      "services": [],
+      "epiframe": "2.0"
+    },
+    {
+      "name": "Bible_ePiframe",
+      "url": "https://github.com/motoxcrazy/Bible_ePiframe",
+      "author": "motoxcrazy",
+      "author_url": "https://github.com/motoxcrazy",
+      "description": "Displays a Verse of the Day on frame",
+      "types": ["overlay"],
+      "services": [
+        {"name": "OurManna API", "url": "https://www.ourmanna.com/verses/api/", "key": false, "paid": false},
+        {"name": "bible-api.com", "url": "https://bible-api.com/", "key": false, "paid": false}
+      ],
+      "epiframe": "2.0"
+    }
+  ]
+}
