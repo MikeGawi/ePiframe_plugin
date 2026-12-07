@@ -59,7 +59,8 @@ Please follow these rules if you want to create your own plugin:
 
 * Start a new project with the GitHub [*ePiframe_plugin*](https://github.com/MikeGawi/ePiframe_plugin) project
   template and give it a name - it is also the plugin folder name, so use only letters, digits and `_` (no dots,
-  dashes or spaces: ePiframe imports the plugin as a Python module)
+  dashes or spaces: ePiframe imports the plugin as a Python module); delete the *catalog* folder and
+  *.github/workflows/catalog.yml* in it - they only serve the plugin list of the template repository
 * Inside `_plugin.py` fill in the basic data: `name`, `author`, `description`, `site`, `info`
 * Override the methods the plugin needs (all of them are optional)
 * Create the plugin configuration: [entries](#configuration-entries) in `settings()` and the

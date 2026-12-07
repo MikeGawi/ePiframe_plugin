@@ -1,0 +1,155 @@
+/* The ePiframe palette (the WebUI's teal accent), light and dark. */
+:root {
+	color-scheme: light dark;
+	--bg: #f6f7f9;
+	--surface: #ffffff;
+	--text: #1f2933;
+	--muted: #5b6672;
+	--border: #d9dee4;
+	--accent: #0f766e;
+	--accent-hover: #115e59;
+	--accent-soft: #e6f4f2;
+	--top: #1f2933;
+	--on-top: #f6f7f9;
+	--shadow: 0 1px 3px rgba(16, 24, 40, .1);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #12161b;
+		--surface: #1b2128;
+		--text: #e6e9ed;
+		--muted: #9aa5b1;
+		--border: #313a44;
+		--accent: #2dd4bf;
+		--accent-hover: #5eead4;
+		--accent-soft: rgba(45, 212, 191, .12);
+		--top: #0b0e12;
+		--on-top: #e6e9ed;
+		--shadow: 0 1px 3px rgba(0, 0, 0, .4);
+	}
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+
+.top { background: var(--top); color: var(--on-top); padding: 1.25rem 0; }
+.top a { color: inherit; }
+.top-row { display: flex; align-items: center; gap: 1rem; }
+.top img { flex: none; background: #ffffff; border-radius: 8px; padding: 4px; } /* the logo is black */
+.top h1 { margin: 0; font-size: 1.5rem; }
+.lead { margin: .15rem 0 0; opacity: .85; }
+
+.tools { display: flex; gap: .5rem; margin: 1.25rem 0 .5rem; flex-wrap: wrap; }
+.search { flex: 1 1 18rem; }
+
+input, select, button {
+	font: inherit;
+	color: inherit;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: .4rem .6rem;
+}
+
+input, select { width: 100%; }
+input:focus-visible, select:focus-visible, button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.reset { cursor: pointer; }
+.reset:hover { border-color: var(--accent); }
+
+.count { color: var(--muted); margin: 0 0 .5rem; }
+
+.table-scroll {
+	overflow-x: auto;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	box-shadow: var(--shadow);
+}
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .55rem .7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--accent-soft); }
+
+th { white-space: nowrap; }
+th button {
+	border: 0;
+	padding: 0;
+	background: none;
+	font-weight: 600;
+	cursor: pointer;
+}
+th button::after { content: " \2195"; color: var(--muted); font-weight: 400; }
+th[aria-sort="ascending"] button::after { content: " \2191"; color: var(--accent); }
+th[aria-sort="descending"] button::after { content: " \2193"; color: var(--accent); }
+
+.filter-row td { padding-top: 0; }
+.filter-row input, .filter-row select { padding: .25rem .45rem; font-size: .9rem; min-width: 7rem; }
+
+.plugin-name { font-weight: 600; white-space: nowrap; }
+.badge {
+	display: inline-block;
+	margin: 0 .25rem .25rem 0;
+	padding: .05rem .5rem;
+	border-radius: 999px;
+	background: var(--accent-soft);
+	color: var(--accent);
+	font-size: .85rem;
+	white-space: nowrap;
+}
+.services { list-style: none; margin: 0; padding: 0; }
+.terms, .none { color: var(--muted); }
+
+.empty { padding: 1rem; text-align: center; color: var(--muted); }
+.foot { color: var(--muted); padding-top: 1rem; padding-bottom: 2rem; }
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* Phones: one card per plugin, the column names as labels. */
+@media (max-width: 760px) {
+	.table-scroll { background: none; border: 0; box-shadow: none; overflow: visible; }
+	thead tr:first-child { display: none; }
+	table, thead, tbody, tr, td { display: block; }
+	.filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-bottom: 1rem; }
+	.filter-row td { padding: 0; border: 0; }
+	tbody tr {
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		margin-bottom: .75rem;
+		box-shadow: var(--shadow);
+	}
+	tbody td { border: 0; padding: .3rem .8rem; }
+	tbody td::before {
+		content: attr(data-label);
+		display: block;
+		color: var(--muted);
+		font-size: .8rem;
+	}
+	tbody td:first-child { padding-top: .7rem; }
+	.plugin-name { white-space: normal; overflow-wrap: anywhere; }
+	tbody td:last-child { padding-bottom: .7rem; }
+}

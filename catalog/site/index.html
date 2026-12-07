@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1"/>
+	<meta name="description" content="Search the plugins of the ePiframe photo frame"/>
+	<title>ePiframe plugins</title>
+	<link rel="icon" href="logo.png"/>
+	<link rel="stylesheet" href="plugins.css"/>
+</head>
+<body>
+	<header class="top">
+		<div class="wrap top-row">
+			<img src="logo.png" alt="" width="56" height="40"/>
+			<div>
+				<h1>ePiframe plugins</h1>
+				<p class="lead">Plugins for the <a href="https://github.com/MikeGawi/ePiframe">ePiframe</a> photo frame.
+					Search, filter and sort them by any column.</p>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<form class="tools" id="filters" role="search" autocomplete="off">
+			<label class="search">
+				<span class="visually-hidden">Search all columns</span>
+				<input type="search" name="q" id="q" placeholder="Search all columns..."/>
+			</label>
+			<button type="reset" class="reset">Clear filters</button>
+		</form>
+		<p class="count" id="count" aria-live="polite"></p>
+
+		<div class="table-scroll">
+			<table id="plugins">
+				<thead>
+					<tr>
+						<th scope="col" aria-sort="none"><button type="button" data-sort="name">Plugin</button></th>
+						<th scope="col" aria-sort="none"><button type="button" data-sort="author">Author</button></th>
+						<th scope="col" aria-sort="none"><button type="button" data-sort="description">Description</button></th>
+						<th scope="col" aria-sort="none"><button type="button" data-sort="types">Type</button></th>
+						<th scope="col" aria-sort="none"><button type="button" data-sort="services">External services</button></th>
+						<th scope="col" aria-sort="none"><button type="button" data-sort="epiframe">ePiframe</button></th>
+					</tr>
+					<tr class="filter-row">
+						<td><input form="filters" type="search" name="name" aria-label="Filter by plugin name" placeholder="Plugin..."/></td>
+						<td><input form="filters" type="search" name="author" aria-label="Filter by author" placeholder="Author..."/></td>
+						<td><input form="filters" type="search" name="description" aria-label="Filter by description" placeholder="Description..."/></td>
+						<td><select form="filters" name="type" aria-label="Filter by type"><option value="">All types</option></select></td>
+						<td>
+							<select form="filters" name="services" aria-label="Filter by external services">
+								<option value="">Any services</option>
+								<option value="none">No services</option>
+								<option value="free">Free, no API key</option>
+								<option value="key">Needs an API key</option>
+								<option value="paid">Paid</option>
+							</select>
+						</td>
+						<td><select form="filters" name="version" aria-label="Show plugins for this ePiframe version"><option value="">Any version</option></select></td>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<p class="empty" id="empty" hidden>No plugin matches the filters.</p>
+		<noscript><p class="empty">This page needs JavaScript. The same list is in the
+			<a href="https://github.com/MikeGawi/ePiframe_plugin#plugins-list">README</a>.</p></noscript>
+	</main>
+
+	<footer class="wrap foot">
+		<p>Made a plugin? <a href="https://github.com/MikeGawi/ePiframe_plugin/blob/master/catalog/README.md">Add it
+			to the list</a>. Start with the <a href="https://github.com/MikeGawi/ePiframe_plugin">plugin template</a>.</p>
+	</footer>
+	<script src="plugins.js"></script>
+</body>
+</html>
