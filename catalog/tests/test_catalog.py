@@ -168,32 +168,39 @@ class MainTest(Files):
     def test_update(self):
         self.write([PLUGIN])
         code, out, _ = self.run_main()
-        self.assertEqual((code, out), (0, "README table updated: 1 plugins.\n"))
+        self.assertEqual((code, out), (0, "OK: 1 plugins.\nREADME table updated.\n"))
         text = self.readme.read_text()
         self.assertIn("[my_plugin]", text)
         self.assertTrue(text.endswith("<!-- plugins:end -->\n\nAfter\n"))
-        self.assertEqual(self.run_main("--check")[:2], (0, "OK: 1 plugins, the README table is up to date.\n"))
+        self.assertEqual(self.run_main()[:2], (0, "OK: 1 plugins.\nThe README table is up to date.\n"))
+        self.assertEqual(self.run_main("--check")[:2], (0, "OK: 1 plugins.\nThe README table is up to date.\n"))
 
     def test_check_outdated(self):
+        # plugin authors don't run the script: the table is updated after the merge
         self.write([PLUGIN])
-        code, _, err = self.run_main("--check")
-        self.assertEqual(code, 1)
-        self.assertIn("differs", err)
+        code, out, _ = self.run_main("--check")
+        self.assertEqual(code, 0)
+        self.assertIn("updated automatically after the merge", out)
         self.assertEqual(self.readme.read_text(), README)
 
     def test_invalid(self):
-        self.write([plugin(types=[])])
-        code, _, err = self.run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("Invalid plugin catalog", err)
+        for option in ([], ["--check"], ["--build", str(self.root / "out")]):
+            self.write([plugin(types=[])])
+            code, _, err = self.run_main(*option)
+            self.assertEqual(code, 1)
+            self.assertIn("Invalid plugin catalog", err)
+        self.assertFalse((self.root / "out").exists())
+
+    def test_markers_missing(self):
+        self.write([PLUGIN], readme="no table")
+        self.assertEqual(self.run_main("--check")[0], 1)
 
     def test_build(self):
         self.write([PLUGIN])
-        self.assertEqual(self.run_main("--build", str(self.root / "out"))[0], 1)  # README outdated
-        self.run_main()
         code, out, _ = self.run_main("--build", str(self.root / "out"))
         self.assertEqual(code, 0)
         self.assertIn("Search page written", out)
+        self.assertEqual(self.readme.read_text(), README)  # not touched
         self.assertEqual((self.root / "out" / "index.html").read_text(), "page")
         self.assertEqual(json.loads((self.root / "out" / "plugins.json").read_text())["plugins"], [PLUGIN])
 
@@ -202,15 +209,16 @@ class MainTest(Files):
         with mock.patch.object(catalog, "serve") as serve:
             self.assertEqual(self.run_main("--serve")[0], 0)
         serve.assert_called_once_with()
+        self.assertEqual(self.readme.read_text(), README)
 
 
 class RepositoryTest(unittest.TestCase):
-    """The real catalog of this repository."""
+    """The real catalog of this repository (its README table may wait for the merge)."""
 
-    def test_catalog_and_readme(self):
+    def test_catalog(self):
         plugins = catalog.load()
         readme = catalog.README.read_text(encoding="utf-8")
-        self.assertEqual(catalog.with_table(readme, plugins), readme)
+        self.assertIn("[" + plugins[0]["name"] + "]", catalog.with_table(readme, plugins))
 
 
 if __name__ == "__main__":

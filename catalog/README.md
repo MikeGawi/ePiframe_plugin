@@ -27,9 +27,9 @@ and sorted by every column.
    }
    ```
 
-2. Run `python3 catalog/catalog.py` (Python 3.11 or newer, nothing to install): it checks the entry and updates
-   the README table.
-3. Create a pull request with both files. The check runs on it too.
+2. Create a pull request with this one file. Its check tells you when an entry is wrong (to check it before,
+   run `python3 catalog/catalog.py --check`: Python 3.11 or newer, nothing to install).
+3. After the merge the README table and the search page are updated automatically.
 
 ## Entries
 
@@ -57,8 +57,9 @@ and sorted by every column.
 ## The search page
 
 *site/* is a static page (no libraries, no external requests) that reads *plugins.json*. The
-[workflow](../.github/workflows/catalog.yml) checks the catalog on every pull request and publishes the page with
-GitHub Pages after every push to master. To preview it locally:
+[workflow](../.github/workflows/catalog.yml) checks the catalog on every pull request; after every push to master it
+writes the README table (`python3 catalog/catalog.py`), commits it when it changed and publishes the page with
+GitHub Pages. To preview the page locally:
 
 ```sh
 python3 catalog/catalog.py --serve   # http://localhost:8000/

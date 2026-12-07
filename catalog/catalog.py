@@ -1,10 +1,13 @@
 """The ePiframe plugin catalog: checks catalog/plugins.json and writes the
 "Plugins list" table of README.md from it.
 
-    python3 catalog/catalog.py          # check the JSON, update the README table
-    python3 catalog/catalog.py --check  # check only: fails when the table is not up to date
-    python3 catalog/catalog.py --build DIR  # also put the search page into DIR (GitHub Pages)
-    python3 catalog/catalog.py --serve  # also preview the search page on http://localhost:8000/
+    python3 catalog/catalog.py              # check the JSON, update the README table
+    python3 catalog/catalog.py --check      # check the JSON only, change nothing
+    python3 catalog/catalog.py --build DIR  # check the JSON, put the search page into DIR (GitHub Pages)
+    python3 catalog/catalog.py --serve      # check the JSON, preview the search page on http://localhost:8000/
+
+Plugin authors only edit plugins.json: after a merge into master the catalog
+workflow runs this script and commits the updated README table.
 
 Only the Python standard library is used.
 """
@@ -189,9 +192,9 @@ def serve(port: int = 8000) -> None:  # pragma: no cover - a blocking local prev
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     actions = parser.add_mutually_exclusive_group()
-    actions.add_argument("--check", action="store_true", help="only check, change nothing")
-    actions.add_argument("--build", type=Path, metavar="DIR", help="also put the search page into DIR")
-    actions.add_argument("--serve", action="store_true", help="also preview the search page locally")
+    actions.add_argument("--check", action="store_true", help="only check the JSON, change nothing")
+    actions.add_argument("--build", type=Path, metavar="DIR", help="put the search page into DIR")
+    actions.add_argument("--serve", action="store_true", help="preview the search page locally")
     arguments = parser.parse_args(argv)
     try:
         plugins = load()
@@ -200,19 +203,19 @@ def main(argv: list[str] | None = None) -> int:
     except CatalogError as error:
         print(f"Invalid plugin catalog:\n{error}", file=sys.stderr)
         return 1
-    if updated == readme:
-        print(f"OK: {len(plugins)} plugins, the README table is up to date.")
-    elif arguments.check or arguments.build:
-        print("The README table differs from catalog/plugins.json: run python3 catalog/catalog.py", file=sys.stderr)
-        return 1
-    else:
-        README.write_text(updated, encoding="utf-8")
-        print(f"README table updated: {len(plugins)} plugins.")
+    print(f"OK: {len(plugins)} plugins.")
     if arguments.build:
         build(arguments.build)
         print(f"Search page written to {arguments.build}")
-    if arguments.serve:
+    elif arguments.serve:
         serve()
+    elif updated == readme:
+        print("The README table is up to date.")
+    elif arguments.check:
+        print("The README table differs: it is updated automatically after the merge into master.")
+    else:
+        README.write_text(updated, encoding="utf-8")
+        print("README table updated.")
     return 0
 
 

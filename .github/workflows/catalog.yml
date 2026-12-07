@@ -1,9 +1,11 @@
 name: Plugin catalog
 
-# Checks catalog/plugins.json and the README table on every pull request and
-# publishes the plugin search page (https://mikegawi.github.io/ePiframe_plugin/)
-# from master. Pages must use "GitHub Actions" as the source (repository
-# settings). Only for this repository: plugins made from the template skip it.
+# Pull requests: checks catalog/plugins.json (plugin authors only edit that file).
+# Master: commits the updated README table (with the CATALOG_DEPLOY_KEY deploy
+# key, the only actor allowed to push to master without a pull request: see the
+# master ruleset) and publishes the plugin search page
+# (https://mikegawi.github.io/ePiframe_plugin/). Pages must use "GitHub Actions"
+# as the source. Only for this repository: plugins made from the template skip it.
 on:
   pull_request:
     branches: [master]
@@ -16,7 +18,8 @@ permissions:
 
 concurrency:
   group: catalog-${{ github.ref }}
-  cancel-in-progress: true
+  # never cancel a run on master half-way through a push or a deployment
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -28,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - name: Catalog and README table
+      - name: Catalog and search page
         run: python catalog/catalog.py --build build/site
       - name: Tests
         run: python -m unittest discover -s catalog/tests -v
@@ -39,6 +42,32 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
+
+  table:
+    name: Update the README table
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master  # the newest master, also when another merge came meanwhile
+          ssh-key: ${{ secrets.CATALOG_DEPLOY_KEY }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Write the table
+        run: python catalog/catalog.py
+      - name: Commit and push it
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "The README table is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the plugin table [skip ci]" -- README.md
+          git push origin HEAD:master
 
   deploy:
     name: Publish to GitHub Pages

@@ -38,8 +38,8 @@ Please follow these rules if you want to create your own plugin:
 * Add what external APIs/sites/modules/projects it uses and if they have limitations or price
 * Include a detailed installation instruction, what needs to be installed and configured
 * Add your plugin to [*catalog/plugins.json*](catalog/plugins.json) (see [the catalog](catalog/README.md) for the
-  entries), run `python3 catalog/catalog.py` to update the table below and create a pull request - it will appear
-  on this site and in the [plugin search](https://mikegawi.github.io/ePiframe_plugin/)
+  entries) and create a pull request - after the merge it appears in the table below and in the
+  [plugin search](https://mikegawi.github.io/ePiframe_plugin/) automatically
 
 # Plugins list
 
