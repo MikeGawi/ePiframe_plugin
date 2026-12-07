@@ -207,7 +207,8 @@ sequenceDiagram
 | `fetch_photo` | photo update | when a photo of your source is picked (without it the photo `id` is the file path) |
 | `preprocess_photo` | photo update | before the conversion, on a copy of the original (also `epiframe test-convert`, `redisplay`) |
 | `postprocess_photo` | photo update | after the conversion, before the weather stamp |
-| `extend_api`, `add_action`, `add_website` | service (WebUI thread) | once, when the WebUI starts |
+| `extend_api`, `add_website` | service (WebUI thread) | once, when the WebUI starts |
+| `add_action` | service | once, when the WebUI or the Telegram bot first needs the commands (2.0, 2.1: when the WebUI starts) |
 | `service_thread` | service | once, from the start of the service until it stops |
 
 * The photo methods run in a new process for every photo change, so a changed `_plugin.py` or plugin
@@ -405,7 +406,7 @@ References:
 | Method                              | Returns                                                                     |
 |-------------------------------------|-----------------------------------------------------------------------------|
 | `extend_api(self, frame)`           | a list of `Route(url, method)` - new REST API endpoints under `/api/`       |
-| `add_action(self, frame)`           | a list of `Action(id, label, function, icon)` - WebUI Tools buttons, also run with `/api/action=<id>` |
+| `add_action(self, frame)`           | a list of `Action(id, label, function, icon)` - WebUI Tools buttons, also run with `/api/action=<id>` and (ePiframe 2.2+) Telegram bot commands |
 | `add_website(self, frame)`          | a list of `Website(blueprint, menu)` - new WebUI pages (a Flask blueprint) and their menu entries `MenuEntry(name, url, id, icon)` |
 | `service_thread(self, frame, stop)` | nothing - the method runs once as a thread of the ePiframe service          |
 
@@ -427,6 +428,29 @@ from epiframe.web.extensions import Action
 def add_action(self, frame: Frame) -> list[Action]:
     return [Action("lightoff", "Turn Light Off", self.light_off, "bi bi-lightbulb")]
 ```
+
+Since ePiframe 2.2 an action is one of the frame's commands:
+* With an `id` that is a Telegram command name (lowercase letters, digits and `_`, at most 32 characters, e.g.
+  `lightoff`) it is also a command of the Telegram bot (`/lightoff`) and in the bot's menu.
+* Optional `description` (the bot's help and menu, `/api/get_commands`; default: the label) and `level`
+  (`Level.VIEWER`, `Level.CONTROL` - the default - or `Level.ADMIN` from `epiframe.web.extensions`: what running
+  it needs).
+* An `id` that ePiframe or another plugin already uses (e.g. `next`) is skipped with an error in the log.
+
+```python
+from epiframe.web.extensions import Action, Level
+
+Action(
+    "lightoff",
+    "Turn Light Off",
+    self.light_off,
+    "bi bi-lightbulb",
+    description="Turn the light next to the frame off",
+    level=Level.CONTROL,
+)
+```
+
+Pass `description` and `level` only to ePiframe 2.2 or newer: 2.0 and 2.1 don't know them.
 
 WebUI pages are [Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/) returned in
 `Website(blueprint, menu)` objects. `menu` lists the menu entries `MenuEntry(name, url, id, icon)`: the menu text,
