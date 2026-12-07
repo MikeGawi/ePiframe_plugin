@@ -46,4 +46,5 @@ Please follow these rules if you want to create your own plugin:
 | [cryptocurrency_ePiframe](https://github.com/MikeGawi/cryptocurrency_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Displays cryptocurrency price and percentage change on frame |
 | [cartoon_ePiframe](https://github.com/MikeGawi/cartoon_ePiframe)               | [MikeGawi](https://github.com/MikeGawi) | Photo cartoon-like style preprocessing                       |
 | [decor_ePiframe](https://github.com/MikeGawi/decor_ePiframe)                   | [MikeGawi](https://github.com/MikeGawi) | Display decorative frames and quotes on frame                |
+| [Bible_ePiframe](https://github.com/motoxcrazy/Bible_ePiframe) | [motoxcrazy](https://github.com/motoxcrazy) | Displays a Verse of the Day on frame |
 ||||
