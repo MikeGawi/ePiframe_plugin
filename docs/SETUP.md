@@ -425,6 +425,11 @@ reads something, `Level.CONTROL` for one that changes the photo or the display (
 `epiframe.web.extensions`). Users of a lower level get HTTP status 403. Pass `level` only to ePiframe 2.2 or
 newer.
 
+Since ePiframe 2.2 a browser request from another site that changes something is refused (HTTP status 403), so a
+link on another site can't make a user's browser run it. `POST` (and other methods) always count as changes; a
+`GET` endpoint that changes something (like ePiframe's `/api/action=`) says so with `@api(..., changes=True)`.
+Pass `changes` only to ePiframe 2.2 or newer.
+
 A tool button:
 ```python
 from epiframe.service.frame import Frame
@@ -492,6 +497,26 @@ def add_website(self, frame: Frame) -> list[Website]:
   theme, Bootstrap 5.3, Bootstrap Icons and htmx - and fill its blocks `title`, `content` and optionally `head`
   (call `{{ super() }}`) and `scripts`. Pages with jQuery scripts can extend `layout.html` instead (the same frame
   plus jQuery).
+* Forms (ePiframe 2.2+): the WebUI already refuses changes coming from other sites (for plugin pages too). For a
+  `POST` form also add the token of the session and check it in the view (HTTP status 400 without it):
+  ```html
+  <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      ...
+  </form>
+  ```
+  ```python
+  from epiframe.web.csrf import check_csrf
+
+  @page.route("/my_plugin/save", methods=["POST"])
+  def save() -> Any:
+      check_csrf()
+      ...
+  ```
+  htmx requests of `base.html` pages and jQuery requests of `layout.html` pages send the token in the
+  `X-CSRFToken` header themselves; other scripts read it from `<meta name="csrf-token">`. A script of a plugin
+  page that calls an ePiframe REST API endpoint that changes something (e.g. `/api/action=next`) must send it,
+  otherwise the request is refused (HTTP status 403).
 * Static files of the plugin: `Blueprint(..., static_folder="static", static_url_path="/my_plugin/static")` and
   `url_for('my_plugin.static', filename='...')` (without `static_url_path` ePiframe's `/static/` hides them).
 * A 1.x `add_website` (other arguments, a list of blueprints returned) is logged as an error and its pages are
