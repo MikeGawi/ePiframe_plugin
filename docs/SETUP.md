@@ -334,6 +334,7 @@ def fetch_photo(self, photo: Photo, directory: Path, name: str) -> Path:
 | `photo.horizontal`   | `False` for a vertical frame                                                                    |
 | `photo.rotation`     | rotation of a vertical frame: `90` or `270`                                                     |
 | `photo.image_magick` | ImageMagick runner: `run([arguments])`, `size(file)`, `image_format(file)`; raises `ImageMagickError` |
+| `photo.margins`      | the display edges hidden by the frame's mount (ePiframe 2.2+): `left`, `top`, `right`, `bottom` in pixels as the viewer sees the frame, all `0` when not set; `margins.bounds(size)` gives the safe area of the upright photo |
 
 Example (ImageMagick effect):
 
@@ -367,6 +368,11 @@ References:
 The photo is already in the display size and colors (e.g. black & white for an e-Paper display). On a vertical
 frame the file is stored turned by `photo.rotation` - draw on the upright photo and turn it back.
 
+The frame's mount may hide the edges of the display: keep text and stamps inside the safe area that the user sets
+in the WebUI (*Settings → Display → Calibrate display margins*, ePiframe 2.2+), like the weather stamp and the
+status icons do. `photo.margins.bounds(image.size)` returns `(left, top, right, bottom)` of the safe area of the
+upright photo; with no margins set it is the whole photo.
+
 Example (text in the corner):
 
 ```python
@@ -381,8 +387,9 @@ def postprocess_photo(self, photo: PhotoFile) -> None:
             Image.Transpose.ROTATE_90 if photo.rotation == 90 else Image.Transpose.ROTATE_270
         )
     font = ImageFont.truetype(str(self.path / "fonts/MyFont.ttf"), 20)
+    left, top, _, _ = photo.margins.bounds(image.size)  # the safe area (2.2+)
     ImageDraw.Draw(image).text(
-        (10, 10),
+        (left + 10, top + 10),
         "Hello!",
         font=font,
         fill=ImageColor.getcolor("white", image.mode),  # in the photo's color mode
