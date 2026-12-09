@@ -426,6 +426,12 @@ key), reads the parameters into dataclasses (wrong values are answered with HTTP
 (`/api/openapi.json`). Routes outside `/api/` or without `@api` are skipped. See
 [tutorial step 5](TUTORIAL.md#step-5-extending-api).
 
+Since ePiframe 2.2 every WebUI user has a level (`viewer`, `control`, `admin`), also for the user's API key. A
+plugin endpoint needs `admin` unless it names a lower level: `@api(..., level=Level.VIEWER)` for one that only
+reads something, `Level.CONTROL` for one that changes the photo or the display (`Level` from
+`epiframe.web.extensions`). Users of a lower level get HTTP status 403. Pass `level` only to ePiframe 2.2 or
+newer.
+
 A tool button:
 ```python
 from epiframe.service.frame import Frame
@@ -462,7 +468,9 @@ Pass `description` and `level` only to ePiframe 2.2 or newer: 2.0 and 2.1 don't 
 WebUI pages are [Flask Blueprints](https://flask.palletsprojects.com/en/stable/blueprints/) returned in
 `Website(blueprint, menu)` objects. `menu` lists the menu entries `MenuEntry(name, url, id, icon)`: the menu text,
 the link path (the entry is highlighted on that page and the pages under it), a CSS class of the link and a
-[Bootstrap Icons](https://icons.getbootstrap.com/) class.
+[Bootstrap Icons](https://icons.getbootstrap.com/) class. Since ePiframe 2.2 the pages need the `admin` level
+unless `Website(blueprint, menu, level=Level.VIEWER)` (or `Level.CONTROL`) says otherwise; the menu entries are
+shown only to users who may open them (a `MenuEntry(..., level=...)` can ask for a higher level than its website).
 ```python
 from flask import Blueprint, render_template
 
@@ -481,8 +489,9 @@ def add_website(self, frame: Frame) -> list[Website]:
     return [Website(page, menu)]
 ```
 
-* The pages need the login like ePiframe's own: the WebUI adds the check to every plugin blueprint (when users are
-  set up) - no `@login_required` in the plugin.
+* The pages need the login like ePiframe's own: the WebUI adds the check (and, since 2.2, the level) to every
+  plugin blueprint (when users are set up) - no `@login_required` in the plugin. Endpoints of the plugin that its
+  pages call need the same level as the pages (or a lower one).
 * Routes are full paths: use ones ePiframe doesn't have (e.g. starting with the plugin name). Blueprint names must
   be unique in the WebUI.
 * Templates (in the plugin's *templates/<plugin_name>/* folder, so their names don't clash with ePiframe's or other
