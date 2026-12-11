@@ -306,7 +306,7 @@ def fetch_photo(self, photo: Photo, directory: Path, name: str) -> Path:
 ```
 
 * `self.global_config` is ePiframe's configuration (read only), working like the plugin's `self.config`. Check
-  [ePiframe config.cfg](https://github.com/MikeGawi/ePiframe/blob/master/config.cfg) for more entries
+  [ePiframe config.default](https://github.com/MikeGawi/ePiframe/blob/master/src/epiframe/config/config.default) for more entries
 * `self.global_config.get("convert_bin_path")` is the configured ImageMagick `convert` tool
 * `ImageMagick.image_format` returns the format of the file (of its first frame for GIFs), e.g. `JPEG`
 * `MIME_PREFIX + format` makes a MIME type (`image/jpeg`) and `TYPE_TO_EXTENSION` maps it to an extension
@@ -937,14 +937,14 @@ list_value=2,3,2,1,2,3,4,3
 path=logs/ePiframe.log
 ```
 
-More examples: [ePiframe config.cfg](https://github.com/MikeGawi/ePiframe/blob/master/config.cfg).
+More examples: [ePiframe config.default](https://github.com/MikeGawi/ePiframe/blob/master/src/epiframe/config/config.default).
 
 So let's create _ePiSync/default/config.default_:
 ```
 [General]
 
-# Set 1 to enable plugin, 0 to disable.
-# Default: 0 (disabled)
+# Enable the plugin.
+# Default: 0 (off)
 is_enabled=0
 
 # Path to sync the photos to.
