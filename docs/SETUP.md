@@ -593,7 +593,7 @@ def settings(self) -> list[ConfigProperty]:
 | `type`             | `STRING`   | `PropertyType` (below): validation and the WebUI field                                              |
 | `not_empty`        | `True`     | `False` allows an empty value                                                                       |
 | `dependency`       | `None`     | the entry is used only when this BOOLEAN entry is `1`...                                            |
-| `dependency_value` | `None`     | ...or, if given, only when the `dependency` entry has this value                                    |
+| `dependency_value` | `None`     | ...or, if given, only when the `dependency` entry has this value (ePiframe 2.3+: one of these values, e.g. `("photo", "auto")`) |
 | `min_value`        | `None`     | minimum of a numeric entry                                                                          |
 | `max_value`        | `None`     | maximum of a numeric entry                                                                          |
 | `possible`         | `()`       | the allowed values (also a select box in the WebUI)                                                 |
