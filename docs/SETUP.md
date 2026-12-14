@@ -144,7 +144,7 @@ Available in every plugin method:
 | Attribute            | Description                                                                                     |
 |----------------------|-------------------------------------------------------------------------------------------------|
 | `self.config`        | the plugin configuration: `self.config.get("entry")`, `self.config.getint("entry")`            |
-| `self.global_config` | ePiframe configuration ([config.cfg](https://github.com/MikeGawi/ePiframe/blob/master/config.cfg)), read only: `get()`, `getint()` |
+| `self.global_config` | ePiframe configuration ([config.cfg](https://github.com/MikeGawi/ePiframe/blob/master/src/epiframe/config/config.default)), read only: `get()`, `getint()` |
 | `self.logger`        | a `logging.Logger` writing to the ePiframe log: `self.logger.info("text")`, `.warning()`, `.error()` |
 | `self.path`          | `pathlib.Path` of the plugin folder                                                             |
 | `self.source`        | the name of the plugin's photo source (`"plugin:<plugin_folder>"`)                              |
@@ -593,7 +593,7 @@ def settings(self) -> list[ConfigProperty]:
 | `type`             | `STRING`   | `PropertyType` (below): validation and the WebUI field                                              |
 | `not_empty`        | `True`     | `False` allows an empty value                                                                       |
 | `dependency`       | `None`     | the entry is used only when this BOOLEAN entry is `1`...                                            |
-| `dependency_value` | `None`     | ...or, if given, only when the `dependency` entry has this value                                    |
+| `dependency_value` | `None`     | ...or, if given, only when the `dependency` entry has this value (ePiframe 2.3+: one of these values, e.g. `("photo", "auto")`) |
 | `min_value`        | `None`     | minimum of a numeric entry                                                                          |
 | `max_value`        | `None`     | maximum of a numeric entry                                                                          |
 | `possible`         | `()`       | the allowed values (also a select box in the WebUI)                                                 |
@@ -621,7 +621,7 @@ An entry that is not used (its dependency is off) is not validated.
 
 __*NOTE:*__ Get values with `self.config.get(name)` (text) and `self.config.getint(name)` (numbers, booleans).
 ePiframe's own values: `self.global_config.get(name)` - see
-[ePiframe config.cfg](https://github.com/MikeGawi/ePiframe/blob/master/config.cfg).
+[ePiframe config.default](https://github.com/MikeGawi/ePiframe/blob/master/src/epiframe/config/config.default).
 
 ## Configuration file
 
@@ -635,9 +635,9 @@ default file restores default values, the other one is changed by the user).
 
 [General]
 
-# Set 1 to enable plugin, 0 to disable.
+# Enable the plugin.
 ; Lines starting with "# " above an entry are its help text in the WebUI (joined into one line).
-# Default: 1 (enabled)
+# Default: 1 (on)
 is_enabled=1
 ```
 
