@@ -1024,7 +1024,9 @@ The plugin documentation should describe ([contribution](#contribution)):
 >* Include a detailed installation instruction, what needs to be installed and configured
 
 The basic steps are the same for all plugins:
-* Clone/download/extract the plugin to *<ePiframe_path>/plugins/<plugin_folder>* (letters, digits and `_` only);
+* ePiframe 2.4 and newer: *Plugins - Install* in the WebUI installs the plugins of the
+  [catalog](../catalog/README.md) (and updates them, keeping their *config.cfg* and data files); by hand:
+  clone/download/extract the plugin to *<ePiframe_path>/plugins/<plugin_folder>* (letters, digits and `_` only);
   with the ePiframe DEB package the plugins folder is */var/lib/epiframe/plugins* (owned by the `epiframe` user: use
   `sudo -u epiframe git clone ...`)
 * If the plugin has a *requirements.txt*: install its Python packages with `sudo ./install.sh --plugins` in the
