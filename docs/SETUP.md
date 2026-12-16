@@ -522,13 +522,16 @@ e-Paper (never smaller than 12 px, shortened with "…" when they don't fit, out
 | `paint.fit(box, text, bold=, ink=, largest=, center=)` | a text as big as it fits in `box`, shortened if needed; returns the size |
 | `paint.lines(box, texts, size, bold=, ink=)` | texts one below the other, as many as fit; returns how many |
 | `paint.badge(place, text, size, ink=, anchor=)` | a pill with a text (a count, "now") |
+| `paint.picture(image, box)` | a picture (a cover, a photo) cut to fill `box`; ePiframe dithers it like the photo on e-Paper |
 | `paint.icon(place, glyph, size, ink=)` | a [Weather Icons](https://erikflowers.github.io/weather-icons/) glyph (`epiframe.weather.stamp.ICONS` maps the OpenWeather codes) |
 
 The colors (`ink=`) come from the theme: `Ink.TEXT`, `Ink.MUTED` (second text: dates, units; gray where the display
 has grays) and `Ink.ACCENT` (what stands out: today, a warning; red on a red e-Paper, yellow on a yellow one, gray on
 a 4-gray one). An accent that can't be read on the card (yellow on white) is drawn in the text color. For drawing of
 your own, `tile.theme` has the colors (`text`, `muted`, `accent`, `background`, `outline`) and `epiframe.fonts` the
-fonts (`text_font(size, bold)`, `icon_font(size)`).
+fonts (`text_font(size, bold)`, `icon_font(size)`). The tile is put on the converted photo without dithering, so the
+texts stay sharp: paste pictures with `paint.picture`, not `tile.image.paste` (that one turns a cover into black and
+white blots on e-Paper).
 
 Names of days and months in the user's language (`epiframe.tiles.names`; `en`, `pl`, `de`, `fr`, `es`, `it`, `nl`,
 `pt`, `cs`):
