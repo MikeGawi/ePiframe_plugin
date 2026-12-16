@@ -1,7 +1,8 @@
 <h1>ePiframe_plugin Documentation</h1>
 
-Documentation of the **Plugin API v2** for **ePiframe 2.0**. Plugins written for ePiframe 1.x don't work
-with ePiframe 2.0 - see [Migrating a 1.x plugin](#migrating-a-1x-plugin).
+Documentation of the **Plugin API v2** for **ePiframe 2.0** and newer (tiles and new data between photo changes:
+**ePiframe 2.4**). Plugins written for ePiframe 1.x don't work with ePiframe 2.0 - see
+[Migrating a 1.x plugin](#migrating-a-1x-plugin).
 
 # Table of Contents
 <!--ts-->
@@ -11,6 +12,7 @@ with ePiframe 2.0 - see [Migrating a 1.x plugin](#migrating-a-1x-plugin).
    * [Structure](#structure)
       * [Files](#files)
       * [The plugin class](#the-plugin-class)
+      * [Minimum ePiframe version](#minimum-epiframe-version)
       * [Plugin methods overview](#plugin-methods-overview)
       * [When the methods are called](#when-the-methods-are-called)
       * [Errors](#errors)
@@ -19,6 +21,9 @@ with ePiframe 2.0 - see [Migrating a 1.x plugin](#migrating-a-1x-plugin).
          * [Retrieving the photo file](#retrieving-the-photo-file)
       * [Photo preprocessing](#photo-preprocessing)
       * [Photo postprocessing](#photo-postprocessing)
+      * [Tiles](#tiles)
+         * [Drawing kit](#drawing-kit)
+      * [New data between photo changes](#new-data-between-photo-changes)
       * [WebUI, API and service methods](#webui-api-and-service-methods)
    * [Creating configuration](#creating-configuration)
       * [Configuration entries](#configuration-entries)
@@ -131,6 +136,7 @@ class Plugin(PluginBase):
     description = "One sentence about what this plugin does"
     site = "https://github.com/me/my_plugin"
     info = "License, used services, etc."
+    requires = "2.0"  # the oldest ePiframe it works with (ePiframe 2.4+ checks it)
 
     def settings(self) -> list[ConfigProperty]:
         return [*super().settings(), ConfigProperty("size", PropertyType.INTEGER)]
@@ -152,6 +158,14 @@ Available in every plugin method:
 
 The plugin doesn't need an `__init__`. If it has one, it must call `super().__init__(context)` first.
 
+## Minimum ePiframe version
+
+`requires` is the oldest ePiframe the plugin works with, as `MAJOR.MINOR` (the same as `epiframe` of its
+[catalog](../catalog/README.md) entry): `"2.4"` for [tiles](#tiles) and [new data](#new-data-between-photo-changes),
+`"2.2"` for the safe margins of `PhotoFile`, `"2.0"` otherwise. ePiframe 2.4 and newer don't load a plugin that needs a
+newer version: the log and the *Plugins* page of the WebUI say "it needs ePiframe 2.4 or newer, this is v2.3.1: update
+ePiframe" instead of an error from a missing method. Older ePiframe versions ignore it.
+
 ## Plugin methods overview
 
 Photo methods:
@@ -162,6 +176,8 @@ Photo methods:
 | `fetch_photo`       | retrieving the file of the photo picked from that source                |
 | `preprocess_photo`  | editing the original photo before it is converted for the display       |
 | `postprocess_photo` | editing the converted photo just before it is shown                     |
+| `tile_sizes`, `draw_tile` | a tile in the grid on the photo (2.4)                             |
+| `schedule`, `refresh` | new data between photo changes: the overlays are drawn again (2.4)     |
 
 WebUI, API and service methods (`extend_api`, `add_action`, `add_website`, `service_thread`) are described in
 [WebUI, API and service methods](#webui-api-and-service-methods).
@@ -195,6 +211,7 @@ sequenceDiagram
     U->>P: preprocess_photo(photo) - the copy of the original
     Note over U: ImageMagick: size, colors, dithering
     U->>P: postprocess_photo(photo) - the converted photo
+    U->>P: draw_tile(tile) - your tile (2.4)
     Note over U: the weather stamp
     U-->>S: the converted photo is ready
     Note over S: the service shows it on the display
@@ -206,7 +223,9 @@ sequenceDiagram
 | `source_photos` | photo update | every photo change: its result replaces the photos of your source in the index |
 | `fetch_photo` | photo update | when a photo of your source is picked (without it the photo `id` is the file path) |
 | `preprocess_photo` | photo update | before the conversion, on a copy of the original (also `epiframe test-convert`, `redisplay`) |
-| `postprocess_photo` | photo update | after the conversion, before the weather stamp |
+| `postprocess_photo` | photo update | after the conversion, before the weather stamp; also when the overlays are drawn again (2.4) |
+| `tile_sizes`, `draw_tile` | photo update, service (WebUI *Tiles* preview) | `draw_tile` after `postprocess_photo`, at every photo change and when the overlays are drawn again (2.4) |
+| `schedule`, `refresh` | service | `refresh` once at the start of the service, then at the times of `schedule` (2.4) |
 | `extend_api`, `add_website` | service (WebUI thread) | once, when the WebUI starts |
 | `add_action` | service | once, when the WebUI or the Telegram bot first needs the commands (2.0, 2.1: when the WebUI starts) |
 | `service_thread` | service | once, from the start of the service until it stops |
@@ -407,6 +426,146 @@ def postprocess_photo(self, photo: PhotoFile) -> None:
 References:
 * [Cryptocurrency plugin](https://github.com/MikeGawi/cryptocurrency_ePiframe) - text in a corner, a web API
 * [Decor plugin](https://github.com/MikeGawi/decor_ePiframe) - images over the photo, quotes
+
+## Tiles
+
+* **Methods to override:** `tile_sizes(self) -> list[TileSize]` and `draw_tile(self, tile: Tile) -> None`
+* **Usage cases:** information on the photo, like the widgets of a phone's home screen: the next events, the air
+  quality, a clock, a strip with a calendar beside the photo
+* **Returns:** `tile_sizes` the sizes the plugin can draw; `draw_tile` nothing - draw on `tile.image` in place
+* **Current functionality of ePiframe:** the weather stamp can be a tile (`[Weather] position=4`)
+* **ePiframe:** 2.4 (`requires = "2.4"`)
+
+The display is a grid of cells of a fixed size in pixels (`[Display] tile_cell`, e.g. 160 px: 5x3 cells at 800x480,
+fewer on a small display), inside the safe margins. A plugin declares the sizes it can draw; the user picks one and
+its place on the *Plugins → Tiles* page of the WebUI (one tile per plugin, two tiles never share a cell):
+
+| `TileSize` | Cells | E.g. a calendar |
+|---|---|---|
+| `SMALL` | 1x1 | "Today: 2 events" |
+| `WIDE` | 2x1 | today and tomorrow |
+| `LARGE` | 2x2 | the next days |
+| `STRIP` | a whole column or row at an edge; the photo is fitted into the rest | the full list |
+
+`draw_tile` gets a `Tile`:
+
+| Attribute | Description |
+|---|---|
+| `tile.image` | the tile's part of the upright photo (RGB; a strip: the background color): draw on it, keep its size |
+| `tile.size` | the `TileSize` the user picked (one of `tile_sizes`) |
+| `tile.edge` | the edge of a strip (`Edge.LEFT`, `TOP`, `RIGHT`, `BOTTOM`), `None` for the other sizes |
+| `tile.photo` | the photo on the frame (`Photo` of the index), `None` for `epiframe test-convert` / `convert` |
+| `tile.theme` | the look the user chose (`light`, `dark`, `clear`) in the colors of the display |
+| `tile.language` | the language of the names of days and months (`[General] language`, e.g. `pl`) |
+| `tile.width`, `tile.height` | the size in pixels |
+
+ePiframe puts the tile back on the photo, turned for a vertical frame and in the colors of the display (without
+dithering: draw with the colors of the theme). A tile that fails (an exception) is logged and left out; the photo is
+shown anyway. Draw from data the plugin already has (a file kept by [refresh](#new-data-between-photo-changes)): the
+drawing runs at every photo change and in the preview of the *Tiles* page.
+
+```python
+from datetime import date
+
+from epiframe.plugins.base import Plugin as PluginBase
+from epiframe.tiles import names
+from epiframe.tiles.model import Tile, TileSize
+from epiframe.tiles.paint import Painter
+from epiframe.tiles.theme import Ink
+
+
+class Plugin(PluginBase):
+    name = "Today"
+    requires = "2.4"
+
+    def tile_sizes(self) -> list[TileSize]:
+        return [TileSize.SMALL, TileSize.WIDE]
+
+    def draw_tile(self, tile: Tile) -> None:
+        paint = Painter(tile)
+        paint.card()
+        left, top, right, bottom = paint.inner
+        today = date.today()
+        if tile.size is TileSize.SMALL:
+            paint.fit((left, top, right, bottom), str(today.day), bold=True)
+            return
+        title = names.date_text(today, tile.language, weekday=True).capitalize()
+        paint.fit((left, top, right, top + paint.scaled(0.3)), title, bold=True, center=False)
+        paint.badge((left + 6, bottom - 6), "2 events", paint.scaled(0.15), anchor="lb")
+```
+
+### Drawing kit
+
+One look for all tiles: `epiframe.tiles.paint.Painter(tile)` draws in the tile's theme, with the bundled fonts (Noto
+Sans SemiCondensed, regular and bold, with the letters of all European languages) and keeps the texts readable on
+e-Paper (never smaller than 12 px, shortened with "…" when they don't fit, outlined on the photo with the clear theme).
+
+| Painter | Description |
+|---|---|
+| `paint.card()` | the background: a white card with a border (`light`), a black card (`dark`), none (`clear`) |
+| `paint.inner` | `(left, top, right, bottom)` of the tile without the padding: where the content goes |
+| `paint.padding` | the padding in pixels (it follows the tile's size) |
+| `paint.scaled(part)` | a size in pixels: `part` of the tile's height (at least 12): one drawing fits every display |
+| `paint.text(place, text, size, bold=, ink=, anchor=)` | a text at `place` ([Pillow anchors](https://pillow.readthedocs.io/en/stable/handbook/text-anchors.html), e.g. `mm` for the middle); returns its box |
+| `paint.fit(box, text, bold=, ink=, largest=, center=)` | a text as big as it fits in `box`, shortened if needed; returns the size |
+| `paint.lines(box, texts, size, bold=, ink=)` | texts one below the other, as many as fit; returns how many |
+| `paint.badge(place, text, size, ink=, anchor=)` | a pill with a text (a count, "now") |
+| `paint.icon(place, glyph, size, ink=)` | a [Weather Icons](https://erikflowers.github.io/weather-icons/) glyph (`epiframe.weather.stamp.ICONS` maps the OpenWeather codes) |
+
+The colors (`ink=`) come from the theme: `Ink.TEXT`, `Ink.MUTED` (second text: dates, units; gray where the display
+has grays) and `Ink.ACCENT` (what stands out: today, a warning; red on a red e-Paper, yellow on a yellow one, gray on
+a 4-gray one). An accent that can't be read on the card (yellow on white) is drawn in the text color. For drawing of
+your own, `tile.theme` has the colors (`text`, `muted`, `accent`, `background`, `outline`) and `epiframe.fonts` the
+fonts (`text_font(size, bold)`, `icon_font(size)`).
+
+Names of days and months in the user's language (`epiframe.tiles.names`; `en`, `pl`, `de`, `fr`, `es`, `it`, `nl`,
+`pt`, `cs`):
+
+| Function | `en` | `pl` |
+|---|---|---|
+| `day_name(day, tile.language)` | Monday | poniedziałek |
+| `day_name(day, tile.language, short=True)` | Mon | pon |
+| `month_name(day, tile.language)` | December | grudzień |
+| `date_text(day, tile.language)` | 14 December | 14 grudnia |
+| `date_text(day, tile.language, weekday=True)` | Monday, 14 December | poniedziałek, 14 grudnia |
+| `day_label(day, today, tile.language)` | Today, Tomorrow or the day name | Dzisiaj, Jutro or the day name |
+
+## New data between photo changes
+
+* **Methods to override:** `schedule(self) -> Schedule | None` and `refresh(self, frame) -> bool`
+* **Usage cases:** the overlay or the tile shows data that changes more often than the photo (the next events, the
+  air quality, a price)
+* **Returns:** `schedule` when to call `refresh`; `refresh` whether the picture of the plugin changed
+* **ePiframe:** 2.4 (`requires = "2.4"`)
+
+The service calls `refresh` once at its start, then at the times of `schedule`: `Schedule(every=timedelta(minutes=30))`,
+`Schedule(at=("7:00", "sunset"))` (the times of the day as in ePiframe's `start_times`: `sunrise`, `sunset-0:30`) or
+both; `None` - no refreshes (e.g. turned off in the plugin's settings). `refresh` runs in the service: get the data,
+keep it in a file in the plugin folder (the drawing runs in the photo update process) and return `True` when the picture
+changes. ePiframe then draws the overlays again (`postprocess_photo`, the tiles, the weather) on the same photo: all
+changed plugins together, within the working hours and, on e-Paper, not more often than every `overlay_interval`
+minutes (every refresh makes the panel flash). An exception in `refresh` is logged.
+
+```python
+import json
+from datetime import timedelta
+
+from epiframe.plugins.schedule import Schedule
+
+
+def schedule(self) -> Schedule | None:
+    return Schedule(every=timedelta(minutes=30))
+
+
+def refresh(self, frame) -> bool:
+    events = self.download_events()  # your code
+    data = self.path / "events.json"
+    new = json.dumps(events)
+    if data.exists() and data.read_text() == new:
+        return False
+    data.write_text(new)
+    return True
+```
 
 ## WebUI, API and service methods
 
