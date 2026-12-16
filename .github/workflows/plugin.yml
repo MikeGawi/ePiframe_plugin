@@ -1,0 +1,35 @@
+name: Plugin
+
+# The checks of the plugin (ruff, mypy, pytest with the coverage threshold of
+# pyproject.toml) against ePiframe, and the README badges: the shared workflow
+# .github/workflows/plugin-ci.yml of ePiframe_plugin.
+#
+# In a plugin made from this template:
+#   1. remove the "if:" line below (it keeps the checks to the template itself),
+#   2. set "plugin:" to the name of your plugin folder (and epiframe_plugin in
+#      pyproject.toml),
+#   3. after the first push to master the badges are in the "badges" branch
+#      (see the README of the template for the image addresses).
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    if: ${{ github.repository == 'MikeGawi/ePiframe_plugin' }}
+    uses: MikeGawi/ePiframe_plugin/.github/workflows/plugin-ci.yml@master
+    with:
+      plugin: ePiframe_plugin
+      # the ePiframe the plugin is checked with (v2.4 until ePiframe 2.4 is released)
+      epiframe-ref: v2.4
+    permissions:
+      contents: write  # the badges branch

@@ -1,5 +1,7 @@
 # ePiframe_plugin
 
+<img src="https://raw.githubusercontent.com/MikeGawi/ePiframe_plugin/badges/tests.svg" alt="tests"> <img src="https://raw.githubusercontent.com/MikeGawi/ePiframe_plugin/badges/coverage.svg" alt="coverage"> <img src="https://raw.githubusercontent.com/MikeGawi/ePiframe_plugin/badges/ruff.svg" alt="ruff"> <img src="https://raw.githubusercontent.com/MikeGawi/ePiframe_plugin/badges/mypy.svg" alt="mypy"> <img src="https://raw.githubusercontent.com/MikeGawi/ePiframe_plugin/badges/epiframe.svg" alt="ePiframe">
+
 This code is a template to create new plugins for the [ePiframe](https://github.com/MikeGawi/ePiframe) photo frame.
 
 Check [the list](#plugins-list) of available plugins!
