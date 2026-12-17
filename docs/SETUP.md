@@ -558,8 +558,8 @@ The service calls `refresh` once at its start, then at the times of `schedule`: 
 both; `None` - no refreshes (e.g. turned off in the plugin's settings). `refresh` runs in the service: get the data,
 keep it in a file in the plugin folder (the drawing runs in the photo update process) and return `True` when the picture
 changes. ePiframe then draws the overlays again (`postprocess_photo`, the tiles, the weather) on the same photo: all
-changed plugins together, within the working hours and, on e-Paper, not more often than every `overlay_interval`
-minutes (every refresh makes the panel flash). An exception in `refresh` is logged and reported as a
+changed plugins together, within the working hours and not more often than every `overlay_interval` minutes (on
+e-Paper every refresh makes the panel flash; `0`: only with the next photo). An exception in `refresh` is logged and reported as a
 [problem](#problems) of the plugin. [Network](#network) has a session with time limits and retries and keeps the
 last data for the time without the internet.
 
