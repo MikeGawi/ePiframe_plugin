@@ -1036,9 +1036,9 @@ The basic steps are the same for all plugins:
   ePiframe folder, or `sudo dpkg-reconfigure epiframe` with the DEB package ([Python packages](#python-packages))
 * Configure the plugin in *<plugin_folder>/config.cfg* or in the ePiframe WebUI under *Plugins - <plugin_name>*
 * Check the configuration in the WebUI or with `epiframe check-config`
-* Restart the service (*Tools - Restart Service* in the WebUI or `sudo systemctl restart ePiframe`): its WebUI
-  pages, API methods, Tools buttons and service threads appear after the restart (the photo hooks work from the
-  next photo change)
+* Restart the service (*Restart now* on the WebUI *Plugins* pages from ePiframe 2.4, *Tools - Restart Service*, or
+  `sudo systemctl restart ePiframe`): its WebUI pages, API methods, Tools buttons and service threads appear after the
+  restart (the photo hooks work from the next photo change)
 
 ## Python packages
 
