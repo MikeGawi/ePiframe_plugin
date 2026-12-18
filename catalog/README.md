@@ -42,11 +42,12 @@ and sorted by every column.
 | `description` | yes | One clear sentence, the same as `description` in the plugin class |
 | `types` | yes | What the plugin does, one or more of the types below |
 | `services` | yes | External APIs or sites the plugin uses while it runs, `[]` for none: `name`, `url`, `key` (`true` when the user needs an API key or an account) and `paid` (`true` when it costs money; `false` also for a free plan with limits, describe them in the plugin's README) |
-| `epiframe` | yes | The minimal ePiframe version as `MAJOR.MINOR`, e.g. `2.0` |
+| `epiframe` | yes | The minimal ePiframe version as `MAJOR.MINOR`, e.g. `2.0`; the same as `requires` in the plugin class (ePiframe 2.4 or newer checks it) |
 
 | Type | The plugin... |
 |------|---------------|
 | `overlay` | draws on the converted photo (text, frames, stamps) |
+| `tile` | draws a tile in the grid on the photo, like a widget (ePiframe 2.4: `"epiframe": "2.4"`) |
 | `effect` | changes the photo before the conversion (filters, styles) |
 | `source` | brings photos from a new place |
 | `website` | adds pages to the WebUI |

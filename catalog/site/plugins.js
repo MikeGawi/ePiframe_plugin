@@ -6,6 +6,7 @@
 // the same types as TYPES in catalog.py
 const TYPES = {
 	overlay: "Overlay",
+	tile: "Tile",
 	effect: "Photo effect",
 	source: "Photo source",
 	website: "Website",

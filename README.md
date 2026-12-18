@@ -4,7 +4,8 @@ This code is a template to create new plugins for the [ePiframe](https://github.
 
 Check [the list](#plugins-list) of available plugins!
 
-**This version is for ePiframe 2.0 (Plugin API v2).** Plugins written for ePiframe 1.x need to be updated - see
+**This version is for ePiframe 2.0 and newer (Plugin API v2; tiles and new data between photo changes: ePiframe
+2.4).** Plugins written for ePiframe 1.x need to be updated - see
 [Migrating a 1.x plugin](https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/SETUP.md#migrating-a-1x-plugin).
 
 # What is it?
@@ -18,6 +19,9 @@ With these methods a plugin can extend ePiframe photo functions:
 * Adds new photo sources and photo retrieving methods, e.g. a new image hosting site, a folder synced from a cloud
 * Preprocesses the high quality photo before the conversion for the display, e.g. oil paint effect, photo filters
 * Postprocesses the converted (to the display size and colors) photo before it is shown, e.g. text, frames, stamps
+* Draws a tile in the grid on the photo, like a widget, in one look with the other tiles, e.g. the next events, the
+  air quality (ePiframe 2.4)
+* Refreshes its data between photo changes and has its overlay or tile drawn again on the same photo (ePiframe 2.4)
 
 But also not strictly photo related functions:
 * Extends API functions, e.g. a REST API returning hardware statistics, an API for a smart home server

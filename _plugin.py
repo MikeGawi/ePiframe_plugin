@@ -1,4 +1,4 @@
-"""ePiframe plugin template (Plugin API v2, ePiframe 2.0).
+"""ePiframe plugin template (Plugin API v2: ePiframe 2.0; tiles and schedules: 2.4).
 
 Documentation, examples and a tutorial:
 https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/SETUP.md
@@ -12,10 +12,15 @@ from epiframe.plugins.base import Plugin as PluginBase
 
 # Imports used by the commented examples below:
 # from epiframe.config.property import PropertyType
-# from datetime import datetime
+# from datetime import date, datetime, timedelta
 # from pathlib import Path
 # from epiframe.photos.model import Photo
 # from epiframe.plugins.base import PhotoFile
+# from epiframe.plugins.schedule import Schedule  # ePiframe 2.4
+# from epiframe.tiles import names  # ePiframe 2.4
+# from epiframe.tiles.model import Tile, TileSize  # ePiframe 2.4
+# from epiframe.tiles.paint import Painter  # ePiframe 2.4
+# from epiframe.tiles.theme import Ink  # ePiframe 2.4
 
 
 class Plugin(PluginBase):
@@ -26,6 +31,10 @@ class Plugin(PluginBase):
     description = "One sentence about what this plugin does"
     site = "Plugin site URL and documentation"
     info = "Additional info, license, etc."
+    # the oldest ePiframe the plugin works with, as in the catalog ("epiframe"):
+    # "2.4" for tiles and schedules; an older ePiframe (from 2.4 on) doesn't load
+    # the plugin and tells the user to update
+    requires = "2.0"
 
     # Available everywhere in the plugin:
     #   self.config         - this plugin's config.cfg: self.config.get("entry"),
@@ -114,6 +123,53 @@ class Plugin(PluginBase):
     #         image = source.copy()
     #     ImageDraw.Draw(image).text((10, 10), "Hello!", fill=0)
     #     image.save(photo.path)
+
+    # -------------------------------------------------------------- tiles (2.4)
+    # A tile in the grid on the photo, like a widget of a phone's home screen.
+    # The user picks one of the sizes and its place on the Tiles page of the
+    # WebUI; the plugin draws what fits that size. Set requires = "2.4".
+
+    # def tile_sizes(self) -> list[TileSize]:
+    #     # small (1 cell), wide (2x1), large (2x2), strip (a whole edge: the
+    #     # photo is fitted into the rest of the display)
+    #     return [TileSize.SMALL, TileSize.WIDE]
+
+    # def draw_tile(self, tile: Tile) -> None:
+    #     # tile.image is the tile's part of the photo (RGB): draw on it in place.
+    #     # The Painter draws in the user's theme and the display's colors, with
+    #     # texts that stay readable (shortened with "…", never too small).
+    #     paint = Painter(tile)
+    #     paint.card()  # the background: a card, or none with the clear theme
+    #     left, top, right, bottom = paint.inner  # without the padding
+    #     today = date.today()
+    #     day = names.day_label(today, today, tile.language)  # "Today", "Dzisiaj"
+    #     if tile.size is TileSize.SMALL:
+    #         paint.fit((left, top, right, bottom), "12:34", bold=True)
+    #     else:
+    #         paint.fit((left, top, right, top + paint.scaled(0.4)), day, bold=True)
+    #         paint.text((left, bottom), "next: 18:00", paint.scaled(0.2),
+    #                    ink=Ink.MUTED, anchor="lb")
+
+    # ------------------------------------------------------ new data (2.4)
+    # New data between photo changes, e.g. the next events of a calendar: the
+    # service calls refresh at the times of schedule (and once at its start);
+    # when it returns True, the overlays (postprocess_photo, the tiles) are put
+    # on the photo again, without a new photo. Set requires = "2.4".
+
+    # def schedule(self) -> Schedule | None:
+    #     # every= (at least a minute) and/or at= times of the day: "7:00",
+    #     # "sunrise", "sunset-0:30"; None: no refreshes (e.g. turned off)
+    #     return Schedule(every=timedelta(minutes=30))
+
+    # def refresh(self, frame) -> bool:
+    #     # runs in the service: get the data, keep it in a file of the plugin
+    #     # folder (the drawing runs in another process), say if it changed
+    #     data = self.path / "data.json"
+    #     new = '{"next": "18:00"}'  # e.g. downloaded
+    #     if data.exists() and data.read_text() == new:
+    #         return False
+    #     data.write_text(new)
+    #     return True
 
     # ------------------------------------------------------------- WebUI, API
     # (imports: from epiframe.web.api import api, from epiframe.web.extensions

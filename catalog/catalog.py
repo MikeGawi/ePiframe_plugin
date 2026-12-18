@@ -32,6 +32,7 @@ END = "<!-- plugins:end -->"
 
 TYPES = {
     "overlay": "Overlay",  # draws on the converted photo
+    "tile": "Tile",  # draws a tile in the grid on the photo (ePiframe 2.4)
     "effect": "Photo effect",  # changes the photo before the conversion
     "source": "Photo source",  # brings photos from somewhere new
     "website": "Website",  # adds WebUI pages
