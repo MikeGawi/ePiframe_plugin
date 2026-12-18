@@ -35,6 +35,8 @@ Documentation of the **Plugin API v2** for **ePiframe 2.0** and newer (tiles and
       * [Configuration file](#configuration-file)
       * [Renamed entries](#renamed-entries)
    * [Testing](#testing)
+      * [Unit tests](#unit-tests)
+      * [CI and badges](#ci-and-badges)
    * [Plugin installation](#plugin-installation)
       * [Python packages](#python-packages)
       * [Plugins execution order](#plugins-execution-order)
@@ -110,8 +112,11 @@ plugins
     ├── _plugin.py
     ├── config.cfg
     ├── requirements.txt   (optional)
-    └── default
-        └── config.default
+    ├── default
+    │   └── config.default
+    ├── __init__.py        (the tests and mypy: the folder is a package)
+    ├── pyproject.toml     (the settings of the tests and checks)
+    └── tests              (the tests, not used on the frame)
 ```
 
 The `plugins` folder is in the ePiframe folder (or where the `EPIFRAME_PLUGINS_DIR` environment variable points).
@@ -742,13 +747,8 @@ self.report_problem("The login has expired: log in again on the plugin page", no
 The methods work in every process (the service, the photo update). ePiframe ends only the problems it reported
 itself (an exception), when the method works again; yours end with `report_success()`.
 
-In the tests of a plugin, point ePiframe's file of the problems to a test folder:
-
-```python
-@pytest.fixture(autouse=True)
-def problems_file(tmp_path, monkeypatch):
-    monkeypatch.setattr(paths, "PLUGIN_PROBLEMS_FILE", str(tmp_path / "plugin_problems.json"))  # epiframe.config.paths
-```
+In the tests the problems go to a file of the test ([Unit tests](#unit-tests): the fixtures of
+`epiframe.plugins.testing`): `ProblemStore().problems()` shows what the plugin reported.
 
 ## Network
 
@@ -963,6 +963,59 @@ Remember that:
 * the WebUI has a dark theme - custom colors outside the Bootstrap color schema may not work there
 * other plugins may work on the same frame
 * the configuration must stay backward compatible after a plugin update ([Renamed entries](#renamed-entries))
+
+## Unit tests
+
+The template comes with tests in `tests/` and the tool settings in `pyproject.toml` (ruff, mypy, pytest, the coverage
+threshold). They run in the ePiframe environment (ePiframe 2.4+ has the test fixtures for plugins), with the plugin in
+the `plugins` folder of an ePiframe source checkout, as on a frame:
+
+```
+git clone https://github.com/MikeGawi/ePiframe.git && cd ePiframe && uv sync
+git clone https://github.com/<you>/<plugin>.git plugins/<plugin_name>
+cd plugins/<plugin_name>
+uv run --project ../.. pytest --cov          # tests and the coverage threshold
+uv run --project ../.. ruff check . && uv run --project ../.. ruff format --check .
+cd .. && uv run --project .. mypy --config-file <plugin_name>/pyproject.toml -p <plugin_name>
+```
+
+Set `epiframe_plugin` in `pyproject.toml` to the plugin folder name (and in `known-first-party`): the tests import the
+plugin as that package, so its relative imports work. `tests/conftest.py` loads the fixtures of
+`epiframe.plugins.testing`:
+
+| Fixture / function | What it gives |
+|--------------------|---------------|
+| `make_plugin(**entries)` | the plugin in a copy of its folder, enabled, the default configuration with `entries` set |
+| `make_photo(display="epaper", vertical=False)` | a `PhotoFile` of a sample converted photo: `"epaper"` (800x480, black and white), `"gray"`, `"hdmi"` (1024x600 RGB) |
+| `make_tile(size, edge, theme, language)` | a `Tile` to draw on, in the theme and language given |
+| `global_config` | ePiframe's configuration with its defaults: `global_config.set("language", "pl")` |
+| `check_plugin(plugin, make_tile)` | the checks every plugin should pass: the metadata, `requires`, the configuration valid, every tile size drawn in every theme |
+
+The problems the plugin reports go to a file of the test, never to ePiframe's data folder. The generic test of the
+template (`check_plugin`) fails only when something every plugin needs is broken: keep it and add the tests of your own
+code. Mock the network (`requests_mock` is in the ePiframe environment): the tests must not need the internet.
+
+The template's threshold is 80 % of the lines and branches (`fail_under` in `pyproject.toml`): enough to test the logic
+of the plugin without testing every error of the network.
+
+## CI and badges
+
+`.github/workflows/plugin.yml` calls the shared workflow of this repository
+(`MikeGawi/ePiframe_plugin/.github/workflows/plugin-ci.yml@master`): on every pull request and push it checks the
+plugin with ruff, mypy and pytest on Python 3.11 and 3.13 against ePiframe (`epiframe-ref`, `master` by default), and on a
+push to the default branch it puts the badges into the `badges` branch of the plugin. It runs only in the template
+repository: to turn it on in your plugin remove its `if:` line and set `plugin:` to the plugin folder name. Inputs:
+`apt-packages` (e.g. `imagemagick` for a plugin that runs it), `python-versions`, `badges`.
+
+The badges for the README of the plugin:
+
+```html
+<img src="https://raw.githubusercontent.com/<you>/<plugin>/badges/tests.svg" alt="tests">
+<img src="https://raw.githubusercontent.com/<you>/<plugin>/badges/coverage.svg" alt="coverage">
+<img src="https://raw.githubusercontent.com/<you>/<plugin>/badges/ruff.svg" alt="ruff">
+<img src="https://raw.githubusercontent.com/<you>/<plugin>/badges/mypy.svg" alt="mypy">
+<img src="https://raw.githubusercontent.com/<you>/<plugin>/badges/epiframe.svg" alt="ePiframe">
+```
 
 # Plugin installation
 
