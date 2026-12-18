@@ -33,6 +33,18 @@
       "epiframe": "2.0"
     },
     {
+      "name": "calendar_ePiframe",
+      "url": "https://github.com/MikeGawi/calendar_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The next events of Google Calendars in a tile",
+      "types": ["tile", "action"],
+      "services": [
+        {"name": "Google Calendar API", "url": "https://developers.google.com/calendar/api", "key": true, "paid": false}
+      ],
+      "epiframe": "2.4"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
