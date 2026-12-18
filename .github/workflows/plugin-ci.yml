@@ -1,0 +1,198 @@
+name: Plugin checks
+
+# The checks of an ePiframe plugin, called by the workflow of the plugin
+# (see .github/workflows/plugin.yml and docs/SETUP.md "Testing"):
+#
+#   jobs:
+#     checks:
+#       uses: MikeGawi/ePiframe_plugin/.github/workflows/plugin-ci.yml@master
+#       with:
+#         plugin: my_plugin        # the name of the plugin folder on the frame
+#       permissions:
+#         contents: write          # the badges branch
+#
+# ePiframe (epiframe-ref) is checked out with the plugin in its plugins folder,
+# as on a frame; the plugin runs in its environment: ruff, mypy and pytest
+# (pyproject.toml of the plugin: the rules and the coverage threshold, fail_under).
+# On a push to the default branch the badges (tests, coverage, ruff, mypy,
+# ePiframe version) go to the "badges" branch of the plugin:
+# https://raw.githubusercontent.com/<owner>/<repository>/badges/<file>.svg
+
+on:
+  workflow_call:
+    inputs:
+      plugin:
+        description: The name of the plugin folder on the frame (a Python identifier)
+        required: true
+        type: string
+      epiframe-ref:
+        description: The ePiframe branch or tag the plugin is checked with
+        default: master
+        type: string
+      python-versions:
+        description: JSON list of Python versions (3.11 = Raspberry Pi OS Bookworm, 3.13 = Trixie)
+        default: '["3.11", "3.13"]'
+        type: string
+      apt-packages:
+        description: Ubuntu packages the tests need (e.g. imagemagick)
+        default: ""
+        type: string
+      badges:
+        description: Publish the badges on a push to the default branch
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  EPIFRAME: epiframe
+  PLUGIN_DIR: epiframe/plugins/${{ inputs.plugin }}
+
+jobs:
+  check:
+    name: ruff, mypy, pytest (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.python-versions) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: MikeGawi/ePiframe
+          ref: ${{ inputs.epiframe-ref }}
+          path: ${{ env.EPIFRAME }}
+      - uses: actions/checkout@v7
+        with:
+          path: ${{ env.PLUGIN_DIR }}
+      - name: Ubuntu packages
+        if: ${{ inputs.apt-packages != '' }}
+        env:
+          PACKAGES: ${{ inputs.apt-packages }}
+        run: sudo apt-get update -q && sudo apt-get install -yq $PACKAGES
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - name: ePiframe environment
+        working-directory: ${{ env.EPIFRAME }}
+        run: uv sync --locked
+      - name: Plugin packages (requirements.txt)
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          if [ -f requirements.txt ]; then
+            uv pip install --python ../../.venv -r requirements.txt
+          fi
+      - name: ruff
+        id: ruff
+        continue-on-error: true
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: |
+          uv run --project ../.. --frozen --no-sync ruff check .
+          uv run --project ../.. --frozen --no-sync ruff format --check .
+      - name: mypy
+        id: mypy
+        continue-on-error: true
+        working-directory: ${{ env.EPIFRAME }}/plugins
+        env:
+          PLUGIN: ${{ inputs.plugin }}
+        run: uv run --project .. --frozen --no-sync mypy --config-file "$PLUGIN/pyproject.toml" -p "$PLUGIN"
+      - name: pytest with branch coverage
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: >-
+          uv run --project ../.. --frozen --no-sync pytest --cov
+          --cov-report=xml --cov-report=term --junitxml=junit.xml
+      - name: ruff and mypy results
+        env:
+          RUFF: ${{ steps.ruff.outcome }}
+          MYPY: ${{ steps.mypy.outcome }}
+        run: |
+          echo "ruff: $RUFF, mypy: $MYPY"
+          test "$RUFF" = success && test "$MYPY" = success
+      - name: Reports (for the badges)
+        if: ${{ !cancelled() && matrix.python == fromJSON(inputs.python-versions)[0] }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-reports
+          path: |
+            ${{ env.PLUGIN_DIR }}/junit.xml
+            ${{ env.PLUGIN_DIR }}/coverage.xml
+            ${{ env.PLUGIN_DIR }}/_plugin.py
+      - name: Outcomes (for the badges)
+        if: ${{ !cancelled() && matrix.python == fromJSON(inputs.python-versions)[0] }}
+        run: |
+          mkdir -p outcomes
+          echo "${{ steps.ruff.outcome }}" > outcomes/ruff
+          echo "${{ steps.mypy.outcome }}" > outcomes/mypy
+      - if: ${{ !cancelled() && matrix.python == fromJSON(inputs.python-versions)[0] }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-outcomes
+          path: outcomes
+
+  badges:
+    name: Publish badges
+    if: >-
+      ${{ !cancelled() && inputs.badges && github.event_name == 'push'
+      && github.ref_name == github.event.repository.default_branch }}
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: badges-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: MikeGawi/ePiframe
+          ref: ${{ inputs.epiframe-ref }}
+          path: ${{ env.EPIFRAME }}
+      - uses: actions/checkout@v7
+        with:
+          repository: MikeGawi/ePiframe_plugin
+          ref: master
+          path: plugin-tools
+          sparse-checkout: ci
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: ePiframe environment (genbadge)
+        working-directory: ${{ env.EPIFRAME }}
+        run: uv sync --locked
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin-reports
+          path: reports
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin-outcomes
+          path: outcomes
+      - name: Badges
+        run: >-
+          uv run --project "$EPIFRAME" --frozen --no-sync python plugin-tools/ci/badges.py
+          --plugin reports --junit reports/junit.xml --coverage reports/coverage.xml
+          --ruff "$(cat outcomes/ruff)" --mypy "$(cat outcomes/mypy)" --out new-badges
+      - name: Push them to the "badges" branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin badges > /dev/null; then
+            git fetch --depth=1 origin badges
+            git worktree add --detach badges-branch FETCH_HEAD
+          else
+            git worktree add --detach badges-branch
+            git -C badges-branch checkout --orphan badges
+            git -C badges-branch rm -rfq --ignore-unmatch .
+          fi
+          cp new-badges/*.svg badges-branch/
+          cd badges-branch
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Badges unchanged"
+          else
+            git commit -m "Update the badges (${GITHUB_SHA::7})"
+            git push origin HEAD:badges
+          fi

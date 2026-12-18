@@ -35,6 +35,8 @@ jobs:
         run: python catalog/catalog.py --build build/site
       - name: Tests
         run: python -m unittest discover -s catalog/tests -v
+      - name: Tests of the badges of the plugin workflow
+        run: python -m unittest discover -s ci/tests -v
       - name: Search page script
         run: node --check catalog/site/plugins.js
       - name: Upload the site
