@@ -60,5 +60,6 @@ Search and filter the plugins by any column on the [plugin search page](https://
 | [cartoon_ePiframe](https://github.com/MikeGawi/cartoon_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Photo cartoon-like style preprocessing | Photo effect | None | 2.0+ |
 | [decor_ePiframe](https://github.com/MikeGawi/decor_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Display decorative frames and quotes on frame | Overlay | None | 2.0+ |
 | [calendar_ePiframe](https://github.com/MikeGawi/calendar_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | The next events of Google Calendars in a tile | Tile, Action | [Google Calendar API](https://developers.google.com/calendar/api) (free, API key) | 2.4+ |
+| [spotify_ePiframe](https://github.com/MikeGawi/spotify_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | The cover of the song playing on Spotify, on the whole display or in a tile | Tile, Service thread | [Spotify Web API](https://developer.spotify.com/documentation/web-api) (paid, API key) | 2.4+ |
 | [Bible_ePiframe](https://github.com/motoxcrazy/Bible_ePiframe) | [motoxcrazy](https://github.com/motoxcrazy) | Displays a Verse of the Day on frame | Overlay | [OurManna API](https://www.ourmanna.com/verses/api/) (free)<br>[bible-api.com](https://bible-api.com/) (free) | 2.0+ |
 <!-- plugins:end -->
