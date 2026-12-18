@@ -28,6 +28,8 @@ But also not strictly photo related functions:
 * Adds new WebUI pages, e.g. a server control page, with an optional link in the WebUI menu and ePiframe styling
 * Adds new action buttons in the WebUI Tools section, e.g. controlling devices, triggering system actions
 * Adds new threads to the ePiframe service, e.g. frequently gathering data, scheduled triggers
+* Logs in to a service with OAuth (e.g. Spotify) on its plugin page and reports its problems to the diagnostics,
+  Home Assistant and Telegram, with ready helpers for the network and Google APIs (ePiframe 2.4)
 
 # How to start?
 

@@ -25,6 +25,11 @@ Documentation of the **Plugin API v2** for **ePiframe 2.0** and newer (tiles and
          * [Drawing kit](#drawing-kit)
       * [New data between photo changes](#new-data-between-photo-changes)
       * [WebUI, API and service methods](#webui-api-and-service-methods)
+   * [Plugin helpers](#plugin-helpers)
+      * [Problems](#problems)
+      * [Network](#network)
+      * [Google APIs](#google-apis)
+      * [OAuth login](#oauth-login)
    * [Creating configuration](#creating-configuration)
       * [Configuration entries](#configuration-entries)
       * [Configuration file](#configuration-file)
@@ -246,6 +251,8 @@ sequenceDiagram
 * For optional extras (e.g. a price from a web API) catch the error, log it with `self.logger.warning(...)` and
   return: the photo is shown without the extra.
 * A plugin that can't be loaded (e.g. an import error, a 1.x plugin) is logged and skipped - the frame keeps working.
+* An exception in `refresh`, `draw_tile` or `service_thread` is logged and shown as a problem of the plugin until
+  the method works again (2.4); report your own problems too: [Problems](#problems).
 * An invalid configuration value is reported by `epiframe check-config` and in the WebUI.
 
 # Plugin methods
@@ -544,7 +551,9 @@ both; `None` - no refreshes (e.g. turned off in the plugin's settings). `refresh
 keep it in a file in the plugin folder (the drawing runs in the photo update process) and return `True` when the picture
 changes. ePiframe then draws the overlays again (`postprocess_photo`, the tiles, the weather) on the same photo: all
 changed plugins together, within the working hours and, on e-Paper, not more often than every `overlay_interval`
-minutes (every refresh makes the panel flash). An exception in `refresh` is logged.
+minutes (every refresh makes the panel flash). An exception in `refresh` is logged and reported as a
+[problem](#problems) of the plugin. [Network](#network) has a session with time limits and retries and keeps the
+last data for the time without the internet.
 
 ```python
 import json
@@ -711,6 +720,119 @@ def service_thread(self, frame: Frame, stop: Event) -> None:
 ePiframe asks for the routes, buttons, pages and threads when the service (or its WebUI) starts: restart the service
 after a plugin is installed, turned on or off, or its code changed (*Tools - Restart Service* in the WebUI or `sudo
 systemctl restart ePiframe`).
+
+# Plugin helpers
+
+ePiframe 2.4 (`requires = "2.4"`) gives plugins ready parts for what most of them need.
+
+## Problems
+
+`self.report_problem(text)` says that the plugin doesn't work (no connection, an expired login), `self.report_success()`
+that it works again. A problem is shown at once on the *Diagnostics* page of the WebUI, in `epiframe doctor` (with the
+time of the last success) and in the problem entity of Home Assistant; a Telegram message (`notify_chat_id`) comes
+when it has lasted an hour - a short outage of the internet sends nothing. `notify_after=timedelta()` sends it at once,
+for what doesn't end by itself:
+
+```python
+from datetime import timedelta
+
+self.report_problem("The login has expired: log in again on the plugin page", notify_after=timedelta())
+```
+
+The methods work in every process (the service, the photo update). ePiframe ends only the problems it reported
+itself (an exception), when the method works again; yours end with `report_success()`.
+
+In the tests of a plugin, point ePiframe's file of the problems to a test folder:
+
+```python
+@pytest.fixture(autouse=True)
+def problems_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "PLUGIN_PROBLEMS_FILE", str(tmp_path / "plugin_problems.json"))  # epiframe.config.paths
+```
+
+## Network
+
+`epiframe.plugins.network`:
+
+* `new_session()` (or `prepare(session)` for a session you have) - every request gets a time limit (30 s), a `GET`
+  is tried again after a connection error or an answer 429 / 5xx (after 1 s and 2 s) and ePiframe's User-Agent;
+* `get_json(session, Request(url, params, headers, secrets))` - the JSON and its ETag; the errors are `NetworkError`
+  (`HttpError` with `.status`) without the keys and tokens of the address (`?key=`, `appid=`, `token=`, a
+  `Bearer` header and the `secrets` given are hidden);
+* `fetch_json(session, request, DataCache(self.path / "data.json"))` - keeps the data with their time and ETag (an
+  unchanged answer isn't downloaded again); without a connection it gives the kept data with `.error` set, to draw
+  them with "as of" (`epiframe.tiles.names.as_of_text(fetched, language)`, in the languages of ePiframe) and to report
+  the problem.
+
+The logger of the plugin (`self.logger`) hides the keys of addresses too.
+
+```python
+from epiframe.plugins.network import DataCache, NetworkError, Request, fetch_json, new_session
+
+
+def refresh(self, frame) -> bool:
+    request = Request(API_URL, {"lat": "52.2", "appid": self.config.get("api_key")})
+    try:
+        fetched = fetch_json(new_session(), request, DataCache(self.path / "air.json"))
+    except NetworkError as error:  # no data kept yet
+        self.report_problem(str(error))
+        return False
+    if fetched.error:
+        self.report_problem(f"The last data of {fetched.fetched:%H:%M}: {fetched.error}")
+    else:
+        self.report_success()
+    return self.picture_changed(fetched.data)  # your code
+```
+
+## Google APIs
+
+`epiframe.plugins.google` reads Google APIs with the service account key of ePiframe: `key_file(own, self.global_config)`
+is the plugin's own key file or, when it is empty, `drive_key_file` of ePiframe (one Cloud project, one key);
+`service_account(path, scopes)` gives an authorized session (with the time limits and retries of
+[Network](#network)) and the e-mail of the account, to share with it what the plugin reads. A `GoogleKeyError` says what
+is wrong, also when the file is an OAuth client (`credentials.json`) instead of a service account key. Example: the
+[Calendar plugin](https://github.com/MikeGawi/calendar_ePiframe).
+
+## OAuth login
+
+For a service that needs the login of the user (e.g. Spotify) override `oauth_login(self)` and return an `OAuthLogin`
+of `epiframe.plugins.oauth`. The plugin page in the WebUI gets a *Login* tab: it opens the login page of the service and
+the user pastes the address the browser went to after the login (the frame has no address the service could go back
+to); the tokens are kept in `oauth_token.json` in the plugin folder (readable only by ePiframe, not in the settings
+nor in the support bundle) and refreshed when they expire.
+
+```python
+from datetime import timedelta
+
+from epiframe.plugins.oauth import LoginNeeded, OAuthLogin, Provider
+
+
+def oauth_login(self) -> OAuthLogin | None:
+    client_id = self.config.get("client_id")
+    if not client_id:
+        return None  # the tab asks to fill in the settings first
+    provider = Provider(
+        "Spotify",
+        "https://accounts.spotify.com/authorize",
+        "https://accounts.spotify.com/api/token",
+        client_id,
+        "http://127.0.0.1:8888/callback",  # the Redirect URI of the app of the service
+        scopes=("user-read-currently-playing",),
+    )
+    return OAuthLogin(provider, self.path)
+
+
+def refresh(self, frame) -> bool:
+    login = self.oauth_login()
+    try:
+        token = login.access_token() if login else ""
+    except LoginNeeded as error:
+        self.report_problem(str(error), notify_after=timedelta())
+        return False
+    ...  # requests with the header Authorization: Bearer <token>
+```
+
+PKCE is used; give `client_secret=` for a service that also needs the secret of the app (a `PASSWORD` setting).
 
 # Creating configuration
 
