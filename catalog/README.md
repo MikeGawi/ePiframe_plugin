@@ -5,6 +5,12 @@ The list of ePiframe plugins: [*plugins.json*](plugins.json) is the only place t
 [plugin search page](https://mikegawi.github.io/ePiframe_plugin/), where the plugins can be searched, filtered
 and sorted by every column.
 
+ePiframe 2.4 and newer read it too: *Plugins* → *Install* in the WebUI installs a plugin of the list with one click.
+It downloads the ZIP archive of the default branch of the repository, so a plugin can be installed there when its
+repository is on GitHub (`https://github.com/<owner>/<repository>`), has *_plugin.py* in its root and `name` is the
+folder name the plugin needs (other entries are left out of the installer). An update keeps `config.cfg` and the
+data files the plugin wrote in its folder (files the new version does not have, except Python code).
+
 > Creating a plugin from this template? Delete the *catalog* folder and *.github/workflows/catalog.yml* in your
 > copy: they only serve the list in this repository.
 
