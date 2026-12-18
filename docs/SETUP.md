@@ -522,13 +522,16 @@ e-Paper (never smaller than 12 px, shortened with "…" when they don't fit, out
 | `paint.fit(box, text, bold=, ink=, largest=, center=)` | a text as big as it fits in `box`, shortened if needed; returns the size |
 | `paint.lines(box, texts, size, bold=, ink=)` | texts one below the other, as many as fit; returns how many |
 | `paint.badge(place, text, size, ink=, anchor=)` | a pill with a text (a count, "now") |
+| `paint.picture(image, box)` | a picture (a cover, a photo) cut to fill `box`; ePiframe dithers it like the photo on e-Paper |
 | `paint.icon(place, glyph, size, ink=)` | a [Weather Icons](https://erikflowers.github.io/weather-icons/) glyph (`epiframe.weather.stamp.ICONS` maps the OpenWeather codes) |
 
 The colors (`ink=`) come from the theme: `Ink.TEXT`, `Ink.MUTED` (second text: dates, units; gray where the display
 has grays) and `Ink.ACCENT` (what stands out: today, a warning; red on a red e-Paper, yellow on a yellow one, gray on
 a 4-gray one). An accent that can't be read on the card (yellow on white) is drawn in the text color. For drawing of
 your own, `tile.theme` has the colors (`text`, `muted`, `accent`, `background`, `outline`) and `epiframe.fonts` the
-fonts (`text_font(size, bold)`, `icon_font(size)`).
+fonts (`text_font(size, bold)`, `icon_font(size)`). The tile is put on the converted photo without dithering, so the
+texts stay sharp: paste pictures with `paint.picture`, not `tile.image.paste` (that one turns a cover into black and
+white blots on e-Paper).
 
 Names of days and months in the user's language (`epiframe.tiles.names`; `en`, `pl`, `de`, `fr`, `es`, `it`, `nl`,
 `pt`, `cs`):
@@ -555,8 +558,8 @@ The service calls `refresh` once at its start, then at the times of `schedule`: 
 both; `None` - no refreshes (e.g. turned off in the plugin's settings). `refresh` runs in the service: get the data,
 keep it in a file in the plugin folder (the drawing runs in the photo update process) and return `True` when the picture
 changes. ePiframe then draws the overlays again (`postprocess_photo`, the tiles, the weather) on the same photo: all
-changed plugins together, within the working hours and, on e-Paper, not more often than every `overlay_interval`
-minutes (every refresh makes the panel flash). An exception in `refresh` is logged and reported as a
+changed plugins together, within the working hours and not more often than every `overlay_interval` minutes (on
+e-Paper every refresh makes the panel flash; `0`: only with the next photo). An exception in `refresh` is logged and reported as a
 [problem](#problems) of the plugin. [Network](#network) has a session with time limits and retries and keeps the
 last data for the time without the internet.
 
@@ -1033,9 +1036,9 @@ The basic steps are the same for all plugins:
   ePiframe folder, or `sudo dpkg-reconfigure epiframe` with the DEB package ([Python packages](#python-packages))
 * Configure the plugin in *<plugin_folder>/config.cfg* or in the ePiframe WebUI under *Plugins - <plugin_name>*
 * Check the configuration in the WebUI or with `epiframe check-config`
-* Restart the service (*Tools - Restart Service* in the WebUI or `sudo systemctl restart ePiframe`): its WebUI
-  pages, API methods, Tools buttons and service threads appear after the restart (the photo hooks work from the
-  next photo change)
+* Restart the service (*Restart now* on the WebUI *Plugins* pages from ePiframe 2.4, *Tools - Restart Service*, or
+  `sudo systemctl restart ePiframe`): its WebUI pages, API methods, Tools buttons and service threads appear after the
+  restart (the photo hooks work from the next photo change)
 
 ## Python packages
 
