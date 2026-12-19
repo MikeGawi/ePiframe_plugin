@@ -47,7 +47,7 @@ a:hover { color: var(--accent-hover); }
 .top { background: var(--top); color: var(--on-top); padding: 1.25rem 0; }
 .top a { color: inherit; }
 .top-row { display: flex; align-items: center; gap: 1rem; }
-.top img { flex: none; background: #ffffff; border-radius: 8px; padding: 4px; } /* the logo is black */
+.top img { flex: none; } /* the white logo: the header is dark in both themes */
 .top h1 { margin: 0; font-size: 1.5rem; }
 .lead { margin: .15rem 0 0; opacity: .85; }
 
