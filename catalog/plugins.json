@@ -57,6 +57,30 @@
       "epiframe": "2.4"
     },
     {
+      "name": "immich_ePiframe",
+      "url": "https://github.com/MikeGawi/immich_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The photos of an Immich server: the whole library or chosen albums",
+      "types": ["source"],
+      "services": [
+        {"name": "Immich API", "url": "https://immich.app/docs/api", "key": true, "paid": false}
+      ],
+      "epiframe": "2.6"
+    },
+    {
+      "name": "nextcloud_ePiframe",
+      "url": "https://github.com/MikeGawi/nextcloud_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The photos of folders of Nextcloud or of another WebDAV server",
+      "types": ["source"],
+      "services": [
+        {"name": "Nextcloud WebDAV", "url": "https://docs.nextcloud.com/server/latest/developer_manual/client_apis/WebDAV/", "key": true, "paid": false}
+      ],
+      "epiframe": "2.6"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",

@@ -183,6 +183,7 @@ Photo methods:
 | Method              | Description                                                             |
 |---------------------|-------------------------------------------------------------------------|
 | `source_photos`     | all photos of a new photo source                                        |
+| `source_changes`    | the changes of a big photo source since the last time (2.6)             |
 | `fetch_photo`       | retrieving the file of the photo picked from that source                |
 | `preprocess_photo`  | editing the original photo before it is converted for the display       |
 | `postprocess_photo` | editing the converted photo just before it is shown                     |
@@ -231,6 +232,7 @@ sequenceDiagram
 |---|---|---|
 | `settings` | every process that loads the plugins | with every load of the plugins |
 | `source_photos` | photo update | every photo change: its result replaces the photos of your source in the index |
+| `source_changes` | photo update, background indexing | the whole listing page by page in the background (nice 19), then the changes at every photo change (2.6) |
 | `fetch_photo` | photo update | when a photo of your source is picked (without it the photo `id` is the file path) |
 | `preprocess_photo` | photo update | before the conversion, on a copy of the original (also `epiframe test-convert`, `redisplay`) |
 | `postprocess_photo` | photo update | after the conversion, before the weather stamp; also when the overlays are drawn again (2.4) |
@@ -322,6 +324,63 @@ def source_photos(self) -> list[Photo]:
 __*NOTE:*__ An error in `source_photos` is logged and stops the photo change. If the frame should keep showing the
 photos found before (e.g. without network), catch the error, log a warning and return the photos you can.
 
+### A big photo source: the changes since the last time
+
+* **Method to override (instead of `source_photos`):** `source_changes(self, token: str | None) -> SourceChanges`
+* **Usage cases:** a server with a big library (Immich, Nextcloud, a hosting site) that can't be listed whole at
+  every photo change on a Raspberry Pi Zero
+* **Returns:** `SourceChanges(photos, removed, token, more)` (from `epiframe.plugins.base`)
+* **Since:** ePiframe 2.6 (set `requires = "2.6"`)
+
+ePiframe synchronizes such a source like Google Drive:
+
+1. **The whole listing** (`token=None`), in the background indexing (nice 19): when there is no token yet, the
+   plugin's configuration changed, the plugin raised `ListAgain` or a week has passed. Return a page of the photos,
+   the `token` of the next page and `more=True`; the last page has `more=False` and the token for the changes. ePiframe
+   stores every page in a small transaction with the token of the next one, so a stopped listing goes on from its last
+   page; at its end the listing becomes the photos of your source in one transaction.
+2. **The changes** (the token of the last time) at every photo change: the new and changed photos in `photos`, the
+   ids of the removed ones in `removed`, and the new `token`. Keep it quick: it runs before every photo change.
+
+`ListAgain` (from `epiframe.plugins.base`): raise it when the token can't be used any more (it expired, or the
+server can only say *something changed*): ePiframe lists the whole source again in the background. An exception
+keeps the photos of your source in the index (an unreachable server is not "all photos removed"), and so does an
+empty whole listing while the index has photos of the source. The token is any text you choose (e.g. JSON).
+
+`Photo` may carry `details` (`epiframe.photos.model.Details`: the time taken, the size of the upright photo, the
+latitude and longitude) when the source knows them: the photo info stamp shows them and two portrait photos can
+stand side by side (`photo_pairs`). Photos without details are shown as well.
+
+Example (a server that lists the photos updated after a time):
+
+```python
+import json
+
+from epiframe.plugins.base import SourceChanges
+
+
+def source_changes(self, token: str | None) -> SourceChanges:
+    state = json.loads(token) if token else {"page": 1, "since": ""}
+    if "page" in state:  # the whole listing, page by page
+        found = self.server.photos(page=state["page"])
+        photos = [self.photo(item) for item in found.items]
+        since = max([state["since"], *(item.updated for item in found.items)])
+        if found.next_page:
+            following = {"page": found.next_page, "since": since}
+            return SourceChanges(photos, token=json.dumps(following), more=True)
+        return SourceChanges(photos, token=json.dumps({"since": since}))
+    found = self.server.updated_after(state["since"])  # the changes
+    return SourceChanges(
+        [self.photo(item) for item in found if not item.deleted],
+        [item.id for item in found if item.deleted],
+        token=json.dumps({"since": max([state["since"], *(i.updated for i in found)])}),
+    )
+```
+
+The official [immich_ePiframe](https://github.com/MikeGawi/immich_ePiframe) (an update time) and
+[nextcloud_ePiframe](https://github.com/MikeGawi/nextcloud_ePiframe) (ETags of the folders and `ListAgain`) are
+complete examples with tests.
+
 ### Retrieving the photo file
 
 * **Method to override:** `fetch_photo(self, photo: Photo, directory: Path, name: str) -> Path`
@@ -329,7 +388,9 @@ photos found before (e.g. without network), catch the error, log a warning and r
 * **Returns:** the path of the file: `directory / (name + "." + extension)`
 * **Current functionality of ePiframe:** copying from the local folder, downloading from Google Drive
 
-The method is called only for photos of this plugin's source, when one of them is picked for the display.
+The method is called only for photos of this plugin's source, when one of them is picked for the display; from
+ePiframe 2.6 also ahead of time, for the prefetch queue of the next photos and the pool of the photos shown offline
+(see `cache_photos` below).
 
 Without `fetch_photo` ePiframe copies the local file `photo.id` itself (and finds its extension), so a source of
 local files needs nothing more.
@@ -346,7 +407,19 @@ def fetch_photo(self, photo: Photo, directory: Path, name: str) -> Path:
     return download_file(photo.id, directory / f"{name}.jpg", timeout=30)
 ```
 
-`download_file` writes to a temporary file first, so no broken photo is left after a network error.
+`download_file` writes to a temporary file first, so no broken photo is left after a network error. Its
+`session` argument takes a `requests.Session` with the authentication of your server (e.g. from
+`epiframe.plugins.network.new_session()`: time limits, retries).
+
+`cache_photos` (a class attribute, ePiframe 2.6): `True` by default, the fetched files may be kept ahead (the
+prefetch queue) and for the offline pool. Set `cache_photos = False` when `fetch_photo` makes a new picture every
+time (a star map, a web camera, a chart of today): ePiframe then fetches it only at its turn and never shows an old
+one offline.
+
+```python
+class Plugin(PluginBase):
+    cache_photos = False  # a new picture at every fetch
+```
 
 ## Photo preprocessing
 
