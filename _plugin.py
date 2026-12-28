@@ -131,8 +131,9 @@ class Plugin(PluginBase):
 
     # def tile_sizes(self) -> list[TileSize]:
     #     # small (1 cell), wide (2x1), large (2x2), strip (a whole edge: the
-    #     # photo is fitted into the rest of the display)
-    #     return [TileSize.SMALL, TileSize.WIDE]
+    #     # photo is fitted into the rest of the display), cells (any rectangle
+    #     # the user chooses; ePiframe 2.6: lay it out by tile.cells)
+    #     return [TileSize.SMALL, TileSize.WIDE, TileSize.CELLS]
 
     # def draw_tile(self, tile: Tile) -> None:
     #     # tile.image is the tile's part of the photo (RGB): draw on it in place.

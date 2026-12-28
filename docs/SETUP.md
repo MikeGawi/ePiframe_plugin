@@ -519,7 +519,7 @@ References:
   quality, a clock, a strip with a calendar beside the photo
 * **Returns:** `tile_sizes` the sizes the plugin can draw; `draw_tile` nothing - draw on `tile.image` in place
 * **Current functionality of ePiframe:** the weather stamp can be a tile (`[Weather] position=4`)
-* **ePiframe:** 2.4 (`requires = "2.4"`)
+* **ePiframe:** 2.4 (`requires = "2.4"`); `TileSize.CELLS` and `tile.cells`: 2.6 (`requires = "2.6"`)
 
 The display is a grid of cells of a fixed size in pixels (`[Display] tile_cell`, e.g. 160 px: 5x3 cells at 800x480,
 fewer on a small display), inside the safe margins. A plugin declares the sizes it can draw; the user picks one and
@@ -531,6 +531,13 @@ its place on the *Plugins → Tiles* page of the WebUI (one tile per plugin, two
 | `WIDE` | 2x1 | today and tomorrow |
 | `LARGE` | 2x2 | the next days |
 | `STRIP` | a whole column or row at an edge; the photo is fitted into the rest | the full list |
+| `CELLS` | any rectangle the user chooses on the *Tiles* page (2.6), e.g. 3x2 or 1x3 | as many days as fit |
+
+**Offer `CELLS` in every new plugin** and lay the content out by `tile.cells` (its columns and rows), not by the name
+of the size: then one drawing fits every rectangle, e.g. the days side by side when the tile is wide, one long list
+when it is tall. Size the texts by one cell (`min(tile.width // columns, tile.height // rows)`), not by the whole
+tile: `paint.scaled()` follows the height of the tile, too big in a tall one. `check_plugin` of
+`epiframe.plugins.testing` draws a `CELLS` tile of several shapes (1x1, 3x2, 1x3, 4x1, 5x3).
 
 `draw_tile` gets a `Tile`:
 
@@ -539,6 +546,7 @@ its place on the *Plugins → Tiles* page of the WebUI (one tile per plugin, two
 | `tile.image` | the tile's part of the upright photo (RGB; a strip: the background color): draw on it, keep its size |
 | `tile.size` | the `TileSize` the user picked (one of `tile_sizes`) |
 | `tile.edge` | the edge of a strip (`Edge.LEFT`, `TOP`, `RIGHT`, `BOTTOM`), `None` for the other sizes |
+| `tile.cells` | the columns and rows of the grid it takes, e.g. `(3, 2)` (a strip: as long as the grid) (2.6) |
 | `tile.photo` | the photo on the frame (`Photo` of the index), `None` for `epiframe test-convert` / `convert` |
 | `tile.theme` | the look the user chose (`light`, `dark`, `clear`) in the colors of the display |
 | `tile.language` | the language of the names of days and months (`[General] language`, e.g. `pl`) |
