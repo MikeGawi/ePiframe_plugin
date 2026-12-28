@@ -42,7 +42,7 @@
       "services": [
         {"name": "Google Calendar API", "url": "https://developers.google.com/calendar/api", "key": true, "paid": false}
       ],
-      "epiframe": "2.4"
+      "epiframe": "2.6"
     },
     {
       "name": "spotify_ePiframe",
@@ -54,7 +54,7 @@
       "services": [
         {"name": "Spotify Web API", "url": "https://developer.spotify.com/documentation/web-api", "key": true, "paid": true}
       ],
-      "epiframe": "2.4"
+      "epiframe": "2.6"
     },
     {
       "name": "immich_ePiframe",
