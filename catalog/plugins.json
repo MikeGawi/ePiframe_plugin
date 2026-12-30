@@ -93,6 +93,16 @@
       "epiframe": "2.7"
     },
     {
+      "name": "info_ePiframe",
+      "url": "https://github.com/MikeGawi/info_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "Texts from a template of fields in tiles: the day and time, the state of the frame, the photo",
+      "types": ["tile"],
+      "services": [],
+      "epiframe": "2.7"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
