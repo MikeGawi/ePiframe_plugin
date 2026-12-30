@@ -188,6 +188,7 @@ Photo methods:
 | `preprocess_photo`  | editing the original photo before it is converted for the display       |
 | `postprocess_photo` | editing the converted photo just before it is shown                     |
 | `tile_sizes`, `draw_tile` | a tile in the grid on the photo (2.4)                             |
+| `tile_kinds`        | several kinds of tile instead of `tile_sizes`, with settings per tile (2.7) |
 | `schedule`, `refresh` | new data between photo changes: the overlays are drawn again (2.4)     |
 
 WebUI, API and service methods (`extend_api`, `add_action`, `add_website`, `service_thread`) are described in
@@ -236,7 +237,7 @@ sequenceDiagram
 | `fetch_photo` | photo update | when a photo of your source is picked (without it the photo `id` is the file path) |
 | `preprocess_photo` | photo update | before the conversion, on a copy of the original (also `epiframe test-convert`, `redisplay`) |
 | `postprocess_photo` | photo update | after the conversion, before the weather stamp; also when the overlays are drawn again (2.4) |
-| `tile_sizes`, `draw_tile` | photo update, service (WebUI *Tiles* preview) | `draw_tile` after `postprocess_photo`, at every photo change and when the overlays are drawn again (2.4) |
+| `tile_sizes` or `tile_kinds`, `draw_tile` | photo update, service (WebUI *Tiles* preview) | `draw_tile` after `postprocess_photo`, at every photo change and when the overlays are drawn again (2.4; `tile_kinds` 2.7) |
 | `schedule`, `refresh` | service | `refresh` once at the start of the service, then at the times of `schedule` (2.4) |
 | `extend_api`, `add_website` | service (WebUI thread) | once, when the WebUI starts |
 | `add_action` | service | once, when the WebUI or the Telegram bot first needs the commands (2.0, 2.1: when the WebUI starts) |
@@ -519,7 +520,8 @@ References:
   quality, a clock, a strip with a calendar beside the photo
 * **Returns:** `tile_sizes` the sizes the plugin can draw; `draw_tile` nothing - draw on `tile.image` in place
 * **Current functionality of ePiframe:** the weather stamp can be a tile (`[Weather] position=4`)
-* **ePiframe:** 2.4 (`requires = "2.4"`); `TileSize.CELLS` and `tile.cells`: 2.6 (`requires = "2.6"`)
+* **ePiframe:** 2.4 (`requires = "2.4"`); `TileSize.CELLS` and `tile.cells`: 2.6 (`requires = "2.6"`);
+  `tile_kinds`, `tile.kind` and `tile.settings`: 2.7 (`requires = "2.7"`, see [Several kinds of tile](#several-kinds-of-tile))
 
 The display is a grid of cells of a fixed size in pixels (`[Display] tile_cell`, e.g. 160 px: 5x3 cells at 800x480,
 fewer on a small display), inside the safe margins. A plugin declares the sizes it can draw; the user picks one and
@@ -547,6 +549,8 @@ tile: `paint.scaled()` follows the height of the tile, too big in a tall one. `c
 | `tile.size` | the `TileSize` the user picked (one of `tile_sizes`) |
 | `tile.edge` | the edge of a strip (`Edge.LEFT`, `TOP`, `RIGHT`, `BOTTOM`), `None` for the other sizes |
 | `tile.cells` | the columns and rows of the grid it takes, e.g. `(3, 2)` (a strip: as long as the grid) (2.6) |
+| `tile.kind` | the key of its kind (`tile_kinds`, 2.7); empty for a plugin with `tile_sizes` |
+| `tile.settings` | the settings of this tile by name (2.7): the user's values, the defaults where none |
 | `tile.photo` | the photo on the frame (`Photo` of the index), `None` for `epiframe test-convert` / `convert` |
 | `tile.theme` | the look the user chose (`light`, `dark`, `clear`) in the colors of the display |
 | `tile.language` | the language of the names of days and months (`[General] language`, e.g. `pl`) |
@@ -586,6 +590,62 @@ class Plugin(PluginBase):
         paint.fit((left, top, right, top + paint.scaled(0.3)), title, bold=True, center=False)
         paint.badge((left + 6, bottom - 6), "2 events", paint.scaled(0.15), anchor="lb")
 ```
+
+### Several kinds of tile
+
+A plugin made for ePiframe 2.7 (`requires = "2.7"`) can offer several **kinds** of tile instead of `tile_sizes`, e.g.
+the weather now, the next days in a strip and a meteogram, all drawn from the data `refresh` got once. Each kind is a
+row of its own on the *Tiles* page (*Plugin: Kind*), with its own sizes. A kind with **options** (settings of one
+placed tile) can be placed more than once, each tile with its own values (*Add a tile*); a kind without options has
+one tile.
+
+```python
+from epiframe.tiles.model import Tile, TileKind, TileOption, TileSize
+
+
+def positive(value: str) -> None:
+    if not value.isdigit() or int(value) < 1:
+        raise ValueError("a whole number from 1")
+
+
+class Plugin(PluginBase):
+    name = "Weather"
+    requires = "2.7"
+
+    def tile_kinds(self) -> list[TileKind]:
+        return [
+            TileKind("now", "Now", [TileSize.SMALL, TileSize.WIDE, TileSize.CELLS]),
+            TileKind(
+                "days",
+                "Next days",
+                [TileSize.STRIP, TileSize.CELLS],
+                [
+                    TileOption("days", "Days", "3", check=positive),
+                    TileOption("shown", "Shown", "rain", ["rain", "wind", "uv"], multiple=True),
+                    TileOption("title", "Title", "{city}", lines=True, help="Fields in braces"),
+                ],
+            ),
+        ]
+
+    def draw_tile(self, tile: Tile) -> None:
+        if tile.kind == "days":
+            days = int(tile.settings["days"])
+            shown = tile.settings["shown"].split(",")  # "" when none is chosen
+            ...
+```
+
+* `TileKind(key, name, sizes, options)`: `key` a lowercase identifier (`tile.kind`), unique in the plugin; `name` for
+  people; `sizes` as `tile_sizes` (at least one, offer `CELLS`).
+* `TileOption(name, label, default, choices, multiple, lines, help, check)`: `name` a lowercase identifier (the key of
+  `tile.settings`); without `choices` a text (`lines=True`: a text area of several lines, e.g. a template); with them a
+  list to pick one (`multiple=True`: any of them, comma separated); `check(value)` raises `ValueError` with what is
+  wrong (shown on the *Tiles* page, nothing saved). The default must pass.
+* A setting the plugin doesn't have any more is left out of `tile.settings`; a new one gets its default: keep the
+  names of the settings between the versions of the plugin.
+* `tiles.cfg` keeps such a tile in the section `[<folder>/<kind>]` (a second one `[<folder>/<kind> 2]`), the settings as
+  `option.<name>`. An older ePiframe leaves these tiles out.
+* `check_plugin` of `epiframe.plugins.testing` draws every size of every kind with the default settings;
+  `make_tile(size, kind="days", settings={"days": "5"})` gives a tile of a kind for your own tests.
 
 ### Drawing kit
 
