@@ -81,6 +81,28 @@
       "epiframe": "2.6"
     },
     {
+      "name": "weather_ePiframe",
+      "url": "https://github.com/MikeGawi/weather_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The weather now, the next hours and days, a meteogram, the air, the pollen and the UV index in tiles",
+      "types": ["tile", "action"],
+      "services": [
+        {"name": "Open-Meteo", "url": "https://open-meteo.com/", "key": false, "paid": false}
+      ],
+      "epiframe": "2.7"
+    },
+    {
+      "name": "info_ePiframe",
+      "url": "https://github.com/MikeGawi/info_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "Texts from a template of fields in tiles: the day and time, the state of the frame, the photo",
+      "types": ["tile"],
+      "services": [],
+      "epiframe": "2.7"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
