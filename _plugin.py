@@ -19,6 +19,7 @@ from epiframe.plugins.base import Plugin as PluginBase
 # from epiframe.plugins.schedule import Schedule  # ePiframe 2.4
 # from epiframe.tiles import names  # ePiframe 2.4
 # from epiframe.tiles.model import Tile, TileSize  # ePiframe 2.4
+# from epiframe.tiles.model import TileKind, TileOption  # ePiframe 2.7
 # from epiframe.tiles.paint import Painter  # ePiframe 2.4
 # from epiframe.tiles.theme import Ink  # ePiframe 2.4
 
@@ -150,6 +151,18 @@ class Plugin(PluginBase):
     #         paint.fit((left, top, right, top + paint.scaled(0.4)), day, bold=True)
     #         paint.text((left, bottom), "next: 18:00", paint.scaled(0.2),
     #                    ink=Ink.MUTED, anchor="lb")
+
+    # def tile_kinds(self) -> list[TileKind]:
+    #     # ePiframe 2.7 (requires = "2.7"), instead of tile_sizes: several kinds
+    #     # of tile, each placed on its own; draw_tile gets tile.kind. A kind
+    #     # with options can be placed more than once, each tile with its values
+    #     # in tile.settings (e.g. tile.settings["template"]).
+    #     return [
+    #         TileKind("today", "Today", [TileSize.SMALL, TileSize.CELLS]),
+    #         TileKind("text", "Text", [TileSize.WIDE, TileSize.CELLS], [
+    #             TileOption("template", "Template", "Hello", lines=True),
+    #         ]),
+    #     ]
 
     # ------------------------------------------------------ new data (2.4)
     # New data between photo changes, e.g. the next events of a calendar: the
