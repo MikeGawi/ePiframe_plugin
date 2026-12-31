@@ -25,6 +25,7 @@ Documentation of the **Plugin API v2** for **ePiframe 2.0** and newer (tiles and
          * [Drawing kit](#drawing-kit)
       * [New data between photo changes](#new-data-between-photo-changes)
       * [WebUI, API and service methods](#webui-api-and-service-methods)
+      * [Sensors in Home Assistant](#sensors-in-home-assistant)
    * [Plugin helpers](#plugin-helpers)
       * [Problems](#problems)
       * [Network](#network)
@@ -192,7 +193,8 @@ Photo methods:
 | `schedule`, `refresh` | new data between photo changes: the overlays are drawn again (2.4)     |
 
 WebUI, API and service methods (`extend_api`, `add_action`, `add_website`, `service_thread`) are described in
-[WebUI, API and service methods](#webui-api-and-service-methods).
+[WebUI, API and service methods](#webui-api-and-service-methods), `sensors` (2.7) in
+[Sensors in Home Assistant](#sensors-in-home-assistant).
 
 The 1.x method `change_photos_list` doesn't exist anymore: ePiframe 2.0 doesn't load the whole photo list (a
 library can have hundreds of thousands of photos) - sorting, filtering and picking are done in its photo index.
@@ -242,6 +244,7 @@ sequenceDiagram
 | `extend_api`, `add_website` | service (WebUI thread) | once, when the WebUI starts |
 | `add_action` | service | once, when the WebUI or the Telegram bot first needs the commands (2.0, 2.1: when the WebUI starts) |
 | `service_thread` | service | once, from the start of the service until it stops |
+| `sensors` | service (Home Assistant thread) | once, when the plugin is enabled and Home Assistant is on; the values about every minute (2.7) |
 
 * The photo methods run in a new process for every photo change, so a changed `_plugin.py` or plugin
   configuration is used from the next photo change on.
@@ -869,6 +872,40 @@ def service_thread(self, frame: Frame, stop: Event) -> None:
 ePiframe asks for the routes, buttons, pages and threads when the service (or its WebUI) starts: restart the service
 after a plugin is installed, turned on or off, or its code changed (*Tools - Restart Service* in the WebUI or `sudo
 systemctl restart ePiframe`).
+
+## Sensors in Home Assistant
+
+ePiframe 2.7 (`requires = "2.7"`) shows the frame in Home Assistant over MQTT (`[Home Assistant] use_mqtt`, see the
+[ePiframe guide](https://github.com/MikeGawi/ePiframe/blob/master/INSTALL.md#home-assistant)); the actions of a plugin
+are already buttons of the frame there. `sensors` adds read-only sensors of the plugin to the frame's device, e.g. the
+outdoor PM2.5 of the [weather plugin](https://github.com/MikeGawi/weather_ePiframe):
+
+```python
+from epiframe.plugins.sensors import Sensor
+
+
+def sensors(self) -> list[Sensor]:
+    return [
+        Sensor(
+            "pm2_5",  # unique in the plugin: letters, digits, _ and -
+            "Outdoor PM2.5",  # clear on its own under the frame's device
+            lambda: self.read_kept("pm2_5"),  # the value now, None: unknown
+            unit="µg/m³",
+            device_class="pm25",
+            state_class="measurement",  # history graphs of a number
+        ),
+    ]
+```
+
+* `unit`, `device_class`, `state_class` and `icon` (`mdi:...`) are those of a
+  [Home Assistant sensor](https://www.home-assistant.io/integrations/sensor/); a text with a few values is
+  `device_class="enum"` with `options=(...)`, a technical one `diagnostic=True`.
+* `sensors` is called once; the values are read in the service about every minute: read what `refresh` or
+  `service_thread` keeps (a file in the plugin folder), don't ask a service there. An exception is logged and the
+  value is *unknown*.
+* The entity id is made of the folder and the key (`sensor.<frame>_plugin_weather_pm2_5`): keep the key when the
+  plugin changes. Enabling or disabling the plugin in the WebUI adds or removes its sensors without a restart.
+* To still load on an older ePiframe, import `Sensor` inside `sensors`: an older ePiframe never calls it.
 
 # Plugin helpers
 
