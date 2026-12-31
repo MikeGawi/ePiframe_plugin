@@ -1300,11 +1300,14 @@ The [example plugins](#examples) were migrated this way - compare their 1.x and 
 # License
 
 The default license of the ePiframe_plugin base code is the
-[LGPL-2.1 License](https://github.com/MikeGawi/ePiframe_plugin/blob/master/LICENSE), but it's up to the plugin
-author what license the plugin has. The plugin should not violate any copyright rules of used components and the
-author should take care to respect them. Some parts of the plugin code may be a valuable intellectual property and
-ePiframe will not claim any part of it and will not take responsibility for its functionality. Long story short:
-*plugin is yours, do what you want as long as you don't harm anyone, especially yourself*.
+[LGPL-2.1 License](https://github.com/MikeGawi/ePiframe_plugin/blob/master/LICENSE). The plugin author chooses
+the license of the plugin, with one condition: ePiframe is licensed under the
+[GPL-3.0](https://github.com/MikeGawi/ePiframe/blob/master/LICENSE), and a plugin imports it (`epiframe.plugins`,
+the drawing kit, the test fixtures) and runs inside it, so a plugin that is shared with others must have a
+license compatible with the GPL-3.0, e.g. LGPL-2.1 (like this template), GPL-3.0, MIT, BSD or Apache-2.0, not a
+closed (proprietary) one. The licenses of the components the plugin uses (libraries, fonts, images, data, services)
+must be respected too, and their notices kept with the plugin where they require it. The plugin code stays its
+author's: ePiframe claims no part of it and takes no responsibility for its functionality.
 
 # Tutorial
 
