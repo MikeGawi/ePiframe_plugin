@@ -71,5 +71,6 @@ Search and filter the plugins by any column on the [plugin search page](https://
 | [weather_ePiframe](https://github.com/MikeGawi/weather_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | The weather now, the next hours and days, a meteogram, the air, the pollen and the UV index in tiles | Tile, Action | [Open-Meteo](https://open-meteo.com/) (free) | 2.7+ |
 | [info_ePiframe](https://github.com/MikeGawi/info_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | Texts from a template of fields in tiles: the day and time, the state of the frame, the photo | Tile | None | 2.7+ |
 | [sky_ePiframe](https://github.com/MikeGawi/sky_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | The Moon in its phase in a tile and the star map of the sky over the frame as photos, offline | Tile, Photo source | None | 2.7+ |
+| [polaroid_ePiframe](https://github.com/MikeGawi/polaroid_ePiframe) | [MikeGawi](https://github.com/MikeGawi) | The photo as a turned polaroid with a handwritten caption or a passe-partout print, with a shadow and a pile | Photo effect | None | 2.7+ |
 | [Bible_ePiframe](https://github.com/motoxcrazy/Bible_ePiframe) | [motoxcrazy](https://github.com/motoxcrazy) | Displays a Verse of the Day on frame | Overlay | [OurManna API](https://www.ourmanna.com/verses/api/) (free)<br>[bible-api.com](https://bible-api.com/) (free) | 2.0+ |
 <!-- plugins:end -->

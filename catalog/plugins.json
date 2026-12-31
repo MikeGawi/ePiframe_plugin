@@ -113,6 +113,16 @@
       "epiframe": "2.7"
     },
     {
+      "name": "polaroid_ePiframe",
+      "url": "https://github.com/MikeGawi/polaroid_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The photo as a turned polaroid with a handwritten caption or a passe-partout print, with a shadow and a pile",
+      "types": ["effect"],
+      "services": [],
+      "epiframe": "2.7"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
