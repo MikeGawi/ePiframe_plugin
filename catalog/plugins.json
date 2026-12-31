@@ -103,6 +103,16 @@
       "epiframe": "2.7"
     },
     {
+      "name": "sky_ePiframe",
+      "url": "https://github.com/MikeGawi/sky_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The Moon in its phase in a tile and the star map of the sky over the frame as photos, offline",
+      "types": ["tile", "source"],
+      "services": [],
+      "epiframe": "2.7"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
