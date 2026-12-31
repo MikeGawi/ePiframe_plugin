@@ -444,6 +444,17 @@ class Plugin(PluginBase):
 | `photo.rotation`     | rotation of a vertical frame: `90` or `270`                                                     |
 | `photo.image_magick` | ImageMagick runner: `run([arguments])`, `size(file)`, `image_format(file)`; raises `ImageMagickError` |
 | `photo.margins`      | the display edges hidden by the frame's mount (ePiframe 2.2+): `left`, `top`, `right`, `bottom` in pixels as the viewer sees the frame, all `0` when not set; `margins.bounds(size)` gives the safe area of the upright photo |
+| `photo.info`         | the photo info (ePiframe 2.7+, `PhotoInfo` of `epiframe.photos.info`, or `None`): `taken` (a `datetime` or `None`), `place`, `caption` (texts, empty when unknown), `second` (the info of the second photo of a pair, else `None`); only what the photo info stamp shows, unless the plugin sets `photo_info = True` (below) |
+| `photo.area`         | the size `(width, height)` of the upright photo in the converted picture (ePiframe 2.7+): the display without the strips of tiles, the outside of the photo area and the safe margins kept by the photo; `None` before 2.7 |
+| `photo.config`       | the ePiframe settings of this conversion (ePiframe 2.7+, `get(name)`, `getint(name)`): in the WebUI preview of another display they have its settings; read the display settings (`display_type`, `epaper_color`, ...) from here, not from `self.global_config`; `None` before 2.7 |
+
+`photo_info` (a class attribute, ePiframe 2.7): `False` by default. With `photo_info = True` ePiframe gets the whole
+photo info for the processing methods: the place (reverse geocoding, it needs the network) and the caption even when
+the photo info stamp doesn't show them. Set it only when the plugin shows them (e.g. a caption under the photo), and
+`requires = "2.7"`.
+
+A plugin that makes a new picture around the photo (a mat, a frame, a collage) makes it of the shape of `photo.area`
+(e.g. at that size): the conversion then only scales it, without cutting or padding it.
 
 Example (ImageMagick effect):
 
@@ -1167,7 +1178,7 @@ plugin as that package, so its relative imports work. `tests/conftest.py` loads 
 | Fixture / function | What it gives |
 |--------------------|---------------|
 | `make_plugin(**entries)` | the plugin in a copy of its folder, enabled, the default configuration with `entries` set |
-| `make_photo(display="epaper", vertical=False)` | a `PhotoFile` of a sample converted photo: `"epaper"` (800x480, black and white), `"gray"`, `"hdmi"` (1024x600 RGB) |
+| `make_photo(display="epaper", vertical=False, margins=None, info=None, area=None)` | a `PhotoFile` of a sample converted photo: `"epaper"` (800x480, black and white), `"gray"`, `"hdmi"` (1024x600 RGB); `info`: its `PhotoInfo`, `area`: its size in the converted picture (2.7, by default the upright display) |
 | `make_tile(size, edge, theme, language)` | a `Tile` to draw on, in the theme and language given |
 | `global_config` | ePiframe's configuration with its defaults: `global_config.set("language", "pl")` |
 | `check_plugin(plugin, make_tile)` | the checks every plugin should pass: the metadata, `requires`, the configuration valid, every tile size drawn in every theme |
