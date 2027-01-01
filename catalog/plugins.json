@@ -123,6 +123,16 @@
       "epiframe": "2.7"
     },
     {
+      "name": "christmas_ePiframe",
+      "url": "https://github.com/MikeGawi/christmas_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "Festive frames drawn round the photos in the Christmas season, with a greeting and a countdown to Christmas and the New Year",
+      "types": ["effect"],
+      "services": [],
+      "epiframe": "2.7"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
