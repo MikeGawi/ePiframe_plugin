@@ -182,6 +182,28 @@
       "epiframe": "2.7"
     },
     {
+      "name": "todoist_ePiframe",
+      "url": "https://github.com/MikeGawi/todoist_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The open tasks of a Todoist filter or project in tiles, with their priorities and due dates",
+      "types": ["tile", "action"],
+      "services": [
+        {"name": "Todoist API", "url": "https://developer.todoist.com/api/v1/", "key": true, "paid": false}
+      ],
+      "epiframe": "2.7"
+    },
+    {
+      "name": "words_ePiframe",
+      "url": "https://github.com/MikeGawi/words_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "A word of the day with its translation and an example in a tile: English and eight other languages",
+      "types": ["tile"],
+      "services": [],
+      "epiframe": "2.7"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
