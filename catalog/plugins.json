@@ -204,6 +204,18 @@
       "epiframe": "2.7"
     },
     {
+      "name": "homeassistant_ePiframe",
+      "url": "https://github.com/MikeGawi/homeassistant_ePiframe",
+      "author": "MikeGawi",
+      "author_url": "https://github.com/MikeGawi",
+      "description": "The states of Home Assistant entities in tiles: temperatures, humidity, windows, locks, batteries, with a chart of the last day and the values over their limits marked",
+      "types": ["tile", "website", "action"],
+      "services": [
+        {"name": "Home Assistant REST API", "url": "https://developers.home-assistant.io/docs/api/rest/", "key": true, "paid": false}
+      ],
+      "epiframe": "2.7"
+    },
+    {
       "name": "Bible_ePiframe",
       "url": "https://github.com/motoxcrazy/Bible_ePiframe",
       "author": "motoxcrazy",
