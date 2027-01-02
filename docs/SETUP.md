@@ -346,7 +346,7 @@ ePiframe synchronizes such a source like Google Drive:
 2. **The changes** (the token of the last time) at every photo change: the new and changed photos in `photos`, the
    ids of the removed ones in `removed`, and the new `token`. Keep it quick: it runs before every photo change.
 
-`ListAgain` (from `epiframe.plugins.base`): raise it when the token can't be used any more (it expired, or the
+`ListAgain` (from `epiframe.plugins.base`): raise it when the token can't be used anymore (it expired, or the
 server can only say *something changed*): ePiframe lists the whole source again in the background. An exception
 keeps the photos of your source in the index (an unreachable server is not "all photos removed"), and so does an
 empty whole listing while the index has photos of the source. The token is any text you choose (e.g. JSON).
@@ -654,7 +654,7 @@ class Plugin(PluginBase):
   `tile.settings`); without `choices` a text (`lines=True`: a text area of several lines, e.g. a template); with them a
   list to pick one (`multiple=True`: any of them, comma separated); `check(value)` raises `ValueError` with what is
   wrong (shown on the *Tiles* page, nothing saved). The default must pass.
-* A setting the plugin doesn't have any more is left out of `tile.settings`; a new one gets its default: keep the
+* A setting the plugin doesn't have anymore is left out of `tile.settings`; a new one gets its default: keep the
   names of the settings between the versions of the plugin.
 * `tiles.cfg` keeps such a tile in the section `[<folder>/<kind>]` (a second one `[<folder>/<kind> 2]`), the settings as
   `option.<name>`. An older ePiframe leaves these tiles out.
@@ -1232,7 +1232,7 @@ The basic steps are the same for all plugins:
 ## Python packages
 
 ePiframe runs in its own Python environment (a virtual environment in *<ePiframe_path>/.venv*), so packages
-installed with `sudo pip3 install` (1.x instructions) are not visible to it, and Raspberry Pi OS blocks system wide
+installed with `sudo pip3 install` (1.x instructions) are not visible to it, and Raspberry Pi OS blocks system-wide
 pip installs anyway. A plugin that needs Python packages lists them in *requirements.txt* in its folder (pip
 format, one package per line):
 
@@ -1240,7 +1240,7 @@ format, one package per line):
 qrcode>=7.4
 ```
 
-* Leave out what ePiframe already has: Pillow, requests, Flask, numpy, ...
+* Leave out what ePiframe already has: Pillow, requests, Flask, NumPy, ...
   (see [*pyproject.toml*](https://github.com/MikeGawi/ePiframe/blob/v2/pyproject.toml)).
 * Don't pin exact versions: the packages are installed within the versions ePiframe uses (its *uv.lock*). A
   requirement that conflicts with them is refused and nothing is installed (the error says why).

@@ -497,7 +497,7 @@ def postprocess_photo(self, photo: PhotoFile) -> None:
 
 The results look like this:
 <p align="center">
-	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/watermark.bmp" width="400">
+	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/watermark.bmp" width="400" alt="A photo with the watermark of the plugin in the right-bottom corner">
 </p>
 
 When the color mode and the rotation are taken care of, a plugin can do any photo processing as long as it's not
@@ -634,15 +634,15 @@ def extend_api(self, frame: Frame) -> list[Route]:
 The results look like this:
 <div align="center">
 
-|<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/apiphoto.png" width="400"/>|
+|<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/apiphoto.png" width="400" alt="A photo returned by the API"/>|
 |:--:|
 |*Photo returned by API by URL with photo index argument*|
 
-|<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/apithumb.png" width="400"/>|
+|<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/apithumb.png" width="400" alt="A photo thumbnail returned by the API"/>|
 |:--:|
 |*Photo thumbnail returned by API by URL with photo index argument and thumbnail flag*|
 
-|<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/apierror.png" width="400"/>|
+|<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/apierror.png" width="400" alt="The API error for a photo index out of range"/>|
 |:--:|
 |*API error for retrieving the photo index out of files list range (ePiframe 1.x screenshot: 2.0 answers `{"error": "No photo!"}` with HTTP status 404)*|
 </div>
@@ -854,7 +854,7 @@ With that, some time, patience and many trials and errors we get this *templates
 
 The results look like this:
 <p align="center">
-	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/website.png" width="500">
+	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/website.png" width="500" alt="The ePiSync page in the WebUI with the synced photos">
 </p>
 
 ### Step 7: Adding configuration
@@ -991,7 +991,7 @@ should not change, _ePiSync/config.cfg_ is changed by the user to customize the 
 
 The configuration is rendered in the ePiframe *Plugins* menu like this:
 <p align="center">
-	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/config.png" width="400">
+	<img src ="https://github.com/MikeGawi/ePiframe_plugin/blob/master/docs/assets/config.png" width="400" alt="The ePiSync settings in the Plugins menu of the WebUI">
 </p>
 
 ## Finishing touches
